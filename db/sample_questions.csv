@@ -1,0 +1,51 @@
+id,subject,topic,question,option_a,option_b,option_c,option_d,correct_answer,explanation
+51,Bangla Language & Literature,Literature,‘চর্যাপদ’ কে আবিষ্কার করেন?,দীনেশচন্দ্র সেন,হরপ্রসাদ শাস্ত্রী,সুনীতিকুমার চট্টোপাধ্যায়,মুহম্মদ শহীদুল্লাহ্,B,হরপ্রসাদ শাস্ত্রী ১৯০৭ সালে নেপালের রাজদরবারের গ্রন্থাগার থেকে চর্যাপদ আবিষ্কার করেন।
+52,Bangla Language & Literature,Literature,‘লালসালু’ উপন্যাসের লেখক কে?,সৈয়দ ওয়ালীউল্লাহ্,শওকত ওসমান,আখতারুজ্জামান ইলিয়াস,হুমায়ূন আহমেদ,A,সৈয়দ ওয়ালীউল্লাহ্ রচিত ‘লালসালু’ ১৯৪৮ সালে প্রকাশিত হয়।
+53,Bangla Language & Literature,Vocabulary,‘সূর্য’ শব্দের সমার্থক শব্দ কোনটি?,শশী,সলিল,অনিল,আদিত্য,D,"আদিত্য অর্থ সূর্য। শশী অর্থ চাঁদ, সলিল অর্থ পানি এবং অনিল অর্থ বাতাস।"
+54,Bangla Language & Literature,Grammar,‘বিদ্যালয়’ শব্দের সঠিক সন্ধি বিচ্ছেদ কোনটি?,বিদ্য + আলয়,বিদ্যা + লয়,বিদ্যা + আলয়,বিদ্যা + অলয়,C,"আ + আ = আ, তাই বিদ্যা + আলয় = বিদ্যালয়।"
+55,Bangla Language & Literature,Literature,‘কবর’ নাটকের রচয়িতা কে?,মুনীর চৌধুরী,জহির রায়হান,সেলিম আল দীন,আবদুল্লাহ আল মামুন,A,ভাষা আন্দোলনের পটভূমিতে মুনীর চৌধুরী ১৯৫৩ সালে কারাগারে বসে ‘কবর’ রচনা করেন।
+56,English Language & Literature,Literature,Who wrote the novel ‘Pride and Prejudice’?,Charlotte Brontë,Jane Austen,George Eliot,Mary Shelley,B,Jane Austen published ‘Pride and Prejudice’ in 1813.
+57,English Language & Literature,Grammar,Fill in the blank: She is good ___ mathematics.,in,on,at,for,C,The adjective ‘good’ takes the preposition ‘at’ when it refers to a skill or subject.
+58,English Language & Literature,Vocabulary,What is the antonym of ‘ancient’?,Modern,Old,Antique,Historic,A,"‘Ancient’ means very old, so its opposite is ‘modern’."
+59,English Language & Literature,Grammar,What is the passive form of ‘He writes a letter’?,A letter was written by him.,A letter has been written by him.,A letter is being written by him.,A letter is written by him.,D,The simple present passive is formed with am/is/are and the past participle.
+60,English Language & Literature,Literature,Who wrote the poem ‘Ode to a Nightingale’?,William Wordsworth,John Keats,Lord Byron,P. B. Shelley,B,John Keats wrote ‘Ode to a Nightingale’ in 1819.
+61,Bangladesh Affairs,Geography,আয়তনে বাংলাদেশের বৃহত্তম জেলা কোনটি?,চট্টগ্রাম,বান্দরবান,রাঙ্গামাটি,খুলনা,C,"প্রায় ৬,১১৬ বর্গকিলোমিটার আয়তনের রাঙ্গামাটি বাংলাদেশের বৃহত্তম জেলা।"
+62,Bangladesh Affairs,History,মুক্তিযুদ্ধের সময় বাংলাদেশকে কয়টি সেক্টরে ভাগ করা হয়েছিল?,৯টি,১১টি,১০টি,১২টি,B,যুদ্ধ পরিচালনার জন্য ১৯৭১ সালে সমগ্র দেশকে ১১টি সেক্টরে ভাগ করা হয়।
+63,Bangladesh Affairs,Constitution,১৯৭২ সালের সংবিধানের কোন অনুচ্ছেদে রাষ্ট্রভাষা বাংলার কথা বলা হয়েছে?,অনুচ্ছেদ ৩,অনুচ্ছেদ ৭,অনুচ্ছেদ ১১,অনুচ্ছেদ ২৭,A,সংবিধানের ৩ নম্বর অনুচ্ছেদ অনুযায়ী প্রজাতন্ত্রের রাষ্ট্রভাষা বাংলা।
+64,Bangladesh Affairs,Culture,বাংলাদেশের জাতীয় ফল কোনটি?,আম,লিচু,পেয়ারা,কাঁঠাল,D,কাঁঠাল বাংলাদেশের জাতীয় ফল।
+65,Bangladesh Affairs,History,ঐতিহাসিক ছয় দফা কোন সালে পেশ করা হয়?,১৯৬৬,১৯৬২,১৯৬৯,১৯৭০,A,শেখ মুজিবুর রহমান ১৯৬৬ সালের ফেব্রুয়ারিতে লাহোরে ছয় দফা পেশ করেন।
+66,International Affairs,Organisations,Where is the headquarters of the World Health Organization?,Geneva,New York,Paris,Vienna,A,"The World Health Organization is based in Geneva, Switzerland."
+67,International Affairs,Organisations,Where is the International Court of Justice located?,Brussels,Geneva,London,The Hague,D,"The International Court of Justice sits at the Peace Palace in The Hague, the Netherlands."
+68,International Affairs,World,Which is the longest river in South America?,Paraná,Amazon,Orinoco,São Francisco,B,"The Amazon is the longest river in South America, at roughly 6,400 km."
+69,International Affairs,World,What is the currency of Japan?,Won,Yuan,Yen,Ringgit,C,The yen is the official currency of Japan.
+70,International Affairs,Organisations,Where is the headquarters of the African Union?,Nairobi,Addis Ababa,Cairo,Lagos,B,"The African Union is based in Addis Ababa, Ethiopia."
+71,"Geography, Environment & Disaster",Geography,Kaptai Lake was created by a dam on which river?,Karnaphuli,Sangu,Teesta,Surma,A,The Kaptai Dam on the Karnaphuli River created the lake in the 1960s.
+72,"Geography, Environment & Disaster",Geography,Which is the only coral island of Bangladesh?,Bhola,Hatiya,Saint Martin's,Kutubdia,C,"Saint Martin's Island, south of Teknaf, is the only coral island of Bangladesh."
+73,"Geography, Environment & Disaster",Disaster,Which scale measures the magnitude of an earthquake?,Beaufort scale,Richter scale,Saffir-Simpson scale,Celsius scale,B,The Richter scale measures earthquake magnitude. The Beaufort and Saffir-Simpson scales describe wind.
+74,"Geography, Environment & Disaster",Environment,The Montreal Protocol was signed to protect what?,Wetlands,Endangered animals,Tropical forests,The ozone layer,D,The 1987 Montreal Protocol phases out substances that deplete the ozone layer.
+75,"Geography, Environment & Disaster",Disaster,What is the most common cause of a tsunami?,Undersea earthquakes,Heavy rainfall,Ocean tides,River floods,A,Most tsunamis start when an undersea earthquake suddenly displaces a large volume of water.
+76,General Science,Physics,What is the SI unit of electric current?,Volt,Ohm,Ampere,Watt,C,Electric current is measured in amperes.
+77,General Science,Chemistry,What is the chemical symbol of sodium?,S,Na,So,Sn,B,"The symbol Na comes from ‘natrium’, the Latin name for sodium."
+78,General Science,Biology,Which organ produces insulin?,Liver,Kidney,Stomach,Pancreas,D,Beta cells in the pancreas produce insulin.
+79,General Science,Chemistry,What is the pH of pure water at 25°C?,5,7,9,14,B,"Pure water is neutral, with a pH of 7 at 25°C."
+80,General Science,Physics,Sound cannot travel through which of the following?,Vacuum,Water,Steel,Air,A,"Sound needs a material medium, so it cannot travel through a vacuum."
+81,Computer & ICT,Hardware,Which of these is an input device?,Monitor,Printer,Speaker,Keyboard,D,A keyboard sends data into the computer. The other three are output devices.
+82,Computer & ICT,Internet,What does URL stand for?,Uniform Resource Locator,Universal Reference Link,Unified Resource Line,User Resource Locator,A,"A URL, or Uniform Resource Locator, is the address of a resource on the web."
+83,Computer & ICT,Numbers,What is hexadecimal F in decimal?,14,16,15,10,C,"Hexadecimal digits A to F stand for 10 to 15, so F is 15."
+84,Computer & ICT,Memory,How many bytes are in one kibibyte (1 KiB)?,1000,1024,512,2048,B,"One kibibyte is 2^10, or 1024, bytes."
+85,Computer & ICT,Basics,Which of these is an operating system?,Oracle,Python,Microsoft Excel,Linux,D,"Linux is an operating system. The others are a database, a programming language and a spreadsheet program."
+86,Mathematical Reasoning,Percentage,A price rises from Tk 80 to Tk 100. What is the percentage increase?,20%,22%,25%,30%,C,"The increase is 20, and 20 ÷ 80 × 100 = 25%."
+87,Mathematical Reasoning,Algebra,"If x + y = 10 and x − y = 4, what is x?",7,3,6,8,A,"Adding the equations gives 2x = 14, so x = 7."
+88,Mathematical Reasoning,Average,The average of 5 numbers is 12. What is their sum?,17,50,55,60,D,Sum = average × count = 12 × 5 = 60.
+89,Mathematical Reasoning,Geometry,What is the area of a rectangle 8 cm long and 5 cm wide?,26 cm²,40 cm²,13 cm²,45 cm²,B,Area = length × width = 8 × 5 = 40 cm².
+90,Mathematical Reasoning,Interest,"What is the simple interest on Tk 1,000 at 5% a year for 2 years?",Tk 100,Tk 50,Tk 105,Tk 110,A,"Interest = 1,000 × 5% × 2 = Tk 100."
+91,Mental Ability,Series,"3, 6, 11, 18, ?",25,26,27,29,C,"The differences are 3, 5 and 7, so the next is 9: 18 + 9 = 27."
+92,Mental Ability,Series,"A, C, E, G, ?",H,I,J,K,B,"The series skips one letter each time, so I follows G."
+93,Mental Ability,Analogy,Doctor is to hospital as teacher is to ?,Book,Student,Lesson,School,D,"A doctor works in a hospital, and a teacher works in a school."
+94,Mental Ability,Odd one,Which one does not belong with the others?,Moon,Venus,Mars,Jupiter,A,The Moon is a satellite. The others are planets.
+95,Mental Ability,Direction,You face south and turn left. Which way do you face?,West,North,East,South,C,"When you face south, east is on your left."
+96,Ethics & Good Governance,Ethics,Making decisions without favouring anyone is called?,Loyalty,Impartiality,Ambition,Sympathy,B,"Impartiality means treating everyone fairly, without bias."
+97,Ethics & Good Governance,Governance,Which law lets citizens of Bangladesh request information from public authorities?,"Right to Information Act, 2009","Penal Code, 1860","Contract Act, 1872","Evidence Act, 1872",A,"The Right to Information Act, 2009 gives citizens the right to request information from public authorities."
+98,Ethics & Good Governance,Ethics,When does a conflict of interest arise?,When two officials disagree,When a law is changed,When a project is delayed,When personal interest may influence official duty,D,A conflict of interest exists when private interests could affect how someone performs a public duty.
+99,Ethics & Good Governance,Governance,What does e-governance mainly mean?,Holding elections every year,Privatising public offices,Using ICT to deliver public services,Hiring more officials,C,E-governance uses information and communication technology to deliver public services.
+100,Ethics & Good Governance,Governance,Which body is responsible for investigating corruption in Bangladesh?,Election Commission,Anti-Corruption Commission,Public Service Commission,University Grants Commission,B,"The Anti-Corruption Commission was set up under the Anti-Corruption Commission Act, 2004."

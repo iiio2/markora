@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Markora
 
-## Getting Started
+Mobile-first online exam platform for the BCS Preliminary, in Bangla and English.
 
-First, run the development server:
+## Setup
+
+Requires Node.js 22 or later, pnpm, and a Neon Postgres database.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env   # then fill in the values
+pnpm db:migrate        # create the tables
+pnpm db:seed           # add questions, default settings and the first admin
+pnpm dev               # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`pnpm db:seed` is safe to run again. It adds only what is missing and never overwrites edits.
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Name | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Neon Postgres connection string |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin account, used only by `pnpm db:seed`. The password needs at least 12 characters. |
 
-## Learn More
+## Checks
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Tests run on an in-memory Postgres and never touch the database in `DATABASE_URL`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Questions
 
-## Deploy on Vercel
+The official dataset has 50 questions and the Full Mock needs 100, so `db/sample_questions.csv` adds 50 more, five per subject. Each question is stored with its source, `official` or `sample`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deployment
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`vercel.json` runs the functions in Cleveland (`cle1`), next to the Neon database in `us-east-2`. Change it if your database is in another region. Migrations do not run during the build, so run `pnpm db:migrate` before deploying a schema change.
