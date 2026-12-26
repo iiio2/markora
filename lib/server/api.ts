@@ -3,14 +3,21 @@ import { z } from "zod";
 
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
-export type ApiErrorBody = { error: string; fields?: Record<string, string[] | undefined> };
+/** Lets the client react to a specific failure without matching on message text. */
+export type ApiErrorCode = "pro_required" | "daily_limit" | "exam_in_progress" | "exam_ended";
+
+export type ApiErrorBody = {
+  error: string;
+  code?: ApiErrorCode;
+  fields?: Record<string, string[] | undefined>;
+};
 
 /** An error whose message is safe to show to the user. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
-    readonly fields?: ApiErrorBody["fields"],
+    readonly details: Omit<ApiErrorBody, "error"> = {},
   ) {
     super(message);
   }
@@ -20,7 +27,20 @@ export const parseBody = <T extends z.ZodType>(req: NextApiRequest, schema: T): 
   const result = schema.safeParse(req.body);
   if (result.success) return result.data;
   const { formErrors, fieldErrors } = z.flattenError(result.error);
-  throw new ApiError(400, formErrors[0] ?? "Check the highlighted fields", fieldErrors);
+  throw new ApiError(400, formErrors[0] ?? "Check the highlighted fields", { fields: fieldErrors });
+};
+
+export const parseQuery = <T extends z.ZodType>(req: NextApiRequest, schema: T): z.output<T> => {
+  const result = schema.safeParse(req.query);
+  if (!result.success) throw new ApiError(400, "Invalid request");
+  return result.data;
+};
+
+/** The `[id]` part of a route. A malformed id gets the same answer as an unknown one. */
+export const parseId = (req: NextApiRequest) => {
+  const result = z.uuid().safeParse(req.query.id);
+  if (!result.success) throw new ApiError(404, "Not found");
+  return result.data;
 };
 
 /** SameSite cookies do not stop a login forced from another site, so check the origin too. */
@@ -45,7 +65,7 @@ export const apiRoute =
       await handler(req, res);
     } catch (error) {
       if (error instanceof ApiError) {
-        const body: ApiErrorBody = { error: error.message, fields: error.fields };
+        const body: ApiErrorBody = { error: error.message, ...error.details };
         return res.status(error.status).json(body);
       }
       console.error(`${req.method} ${req.url?.split("?")[0]} failed:`, error);

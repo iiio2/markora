@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, lte, sql } from "drizzle-orm";
+import { and, eq, gt, lte, max, sql } from "drizzle-orm";
 import type { NextApiResponse } from "next";
 import { sessions, subscriptions, users } from "@/db/schema";
 import { ApiError } from "./api";
@@ -48,35 +48,33 @@ export const getSessionUser = async (req: RequestWithCookies) => {
   const token = req.cookies[SESSION_COOKIE];
   if (!token) return null;
 
-  const [user] = await db
+  const [row] = await db
     .select({
       id: users.id,
       name: users.name,
       email: users.email,
       role: users.role,
       targetBcsBatch: users.targetBcsBatch,
+      proExpiresAt: max(subscriptions.expiresAt),
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, sql`now()`)));
-  if (!user) return null;
-
-  const [subscription] = await db
-    .select({ expiresAt: sql<Date>`max(${subscriptions.expiresAt})`.mapWith(subscriptions.expiresAt) })
-    .from(subscriptions)
-    .where(
+    .leftJoin(
+      subscriptions,
       and(
-        eq(subscriptions.userId, user.id),
+        eq(subscriptions.userId, users.id),
         lte(subscriptions.startsAt, sql`now()`),
         gt(subscriptions.expiresAt, sql`now()`),
       ),
-    );
-  const proExpiresAt: Date | null = subscription.expiresAt;
+    )
+    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, sql`now()`)))
+    .groupBy(users.id);
+  if (!row) return null;
 
   return {
-    ...user,
-    plan: proExpiresAt ? ("pro" as const) : ("free" as const),
-    proExpiresAt: proExpiresAt?.toISOString() ?? null,
+    ...row,
+    plan: row.proExpiresAt ? ("pro" as const) : ("free" as const),
+    proExpiresAt: row.proExpiresAt?.toISOString() ?? null,
   };
 };
 
@@ -96,6 +94,8 @@ export const requireAdmin = async (req: RequestWithCookies) => {
 
 export const requirePro = async (req: RequestWithCookies) => {
   const user = await requireUser(req);
-  if (user.plan !== "pro") throw new ApiError(403, "This feature needs a Pro plan");
+  if (user.plan !== "pro") {
+    throw new ApiError(403, "This feature needs a Pro plan", { code: "pro_required" });
+  }
   return user;
 };

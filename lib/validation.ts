@@ -35,3 +35,43 @@ export const updateProfileSchema = z
   .strictObject({ name: nameSchema, targetBcsBatch: targetBcsBatchSchema })
   .partial()
   .refine((value) => Object.keys(value).length > 0, "Nothing to update");
+
+const optionSchema = z.enum(["A", "B", "C", "D"]);
+
+export const startAttemptSchema = z.strictObject({ mode: z.enum(["full_mock", "quick_commute"]) });
+
+/** A null answer clears the choice. Fields left out stay as they are. */
+export const saveAnswerSchema = z
+  .strictObject({
+    position: z.number().int().positive(),
+    selectedAnswer: optionSchema.nullable().optional(),
+    markedForReview: z.boolean().optional(),
+  })
+  .refine(
+    (value) => value.selectedAnswer !== undefined || value.markedForReview !== undefined,
+    "Nothing to save",
+  );
+
+const rowId = z.number().int().positive().max(2_147_483_647);
+
+export const practiceFilterSchema = z.object({
+  subjectId: z.coerce.number().pipe(rowId).optional(),
+  topicId: z.coerce.number().pipe(rowId).optional(),
+});
+
+export const practiceAnswerSchema = z.strictObject({
+  questionId: rowId,
+  selectedAnswer: optionSchema,
+});
+
+export const vaultFilterSchema = z.object({
+  status: z.enum(["learning", "mastered"]).default("learning"),
+});
+
+export const vaultRetrySchema = z.strictObject({
+  selectedAnswer: optionSchema,
+  /** The streak the user saw, so a double tap cannot count as two correct retries. */
+  correctStreak: z.number().int().min(0),
+});
+
+export const checkoutSchema = z.strictObject({ plan: z.literal("pro") });

@@ -5,12 +5,13 @@ type CallOptions = {
   body?: unknown;
   cookie?: string;
   headers?: Record<string, string>;
+  query?: Record<string, string>;
 };
 
 /** Calls an API route directly. `cookie` is the session cookie value from an earlier call. */
 export const callApi = async (
   handler: NextApiHandler,
-  { method = "GET", body, cookie, headers = {} }: CallOptions = {},
+  { method = "GET", body, cookie, headers = {}, query = {} }: CallOptions = {},
 ) => {
   const responseHeaders = new Map<string, string>();
   const result = { status: 200, body: undefined as any };
@@ -18,6 +19,7 @@ export const callApi = async (
   const req = {
     method,
     body,
+    query,
     url: "/api/test",
     headers: { host: "localhost:3000", ...headers },
     cookies: cookie ? { markora_session: cookie } : {},
@@ -30,7 +32,7 @@ export const callApi = async (
       return this;
     },
     json(value: unknown) {
-      result.body = structuredClone(value);
+      result.body = JSON.parse(JSON.stringify(value));
     },
   } as unknown as NextApiResponse;
 

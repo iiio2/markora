@@ -35,6 +35,30 @@ Tests run on an in-memory Postgres and never touch the database in `DATABASE_URL
 
 The official dataset has 50 questions and the Full Mock needs 100, so `db/sample_questions.csv` adds 50 more, five per subject. Each question is stored with its source, `official` or `sample`.
 
+If fewer active questions exist than an exam asks for, the exam uses all of them, never repeats one, and shows the real question count and total marks.
+
+## Exams and plans
+
+| Mode | Questions | Time | Access |
+| --- | --- | --- | --- |
+| Full Mock | 100 | 60 minutes | Pro |
+| Quick Commute Run | 50 | 30 minutes | Free once a day, Pro unlimited |
+
+A correct answer is worth 1 mark, a wrong one -0.5 and a skipped one 0. Scores can be negative.
+
+The brief left these open, so we chose defaults. They are stored in the database, not in code:
+
+- **Pass mark:** 40% of total marks
+- **Free plan:** 10 practice questions and 1 Quick Commute Run a day, resetting at midnight in Dhaka
+- **Mastered:** 2 correct retries in a row. A wrong answer starts the count again.
+- **Pro:** 30 days from checkout
+
+The server keeps the time and does the scoring. If the tab is closed, the exam is scored from its saved answers once time runs out and the user returns. While an exam is running, practice, the Mistake Vault and past results are closed, because they show correct answers.
+
+Wrong and skipped exam questions, and wrong practice answers, go into the Mistake Vault. Everyone can review it, and Pro users can retry.
+
+**Checkout is simulated.** It takes no payment and asks for no card details. To get Pro access, log in and check out.
+
 ## Deployment
 
 `vercel.json` runs the functions in Cleveland (`cle1`), next to the Neon database in `us-east-2`. Change it if your database is in another region. Migrations do not run during the build, so run `pnpm db:migrate` before deploying a schema change.

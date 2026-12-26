@@ -6,11 +6,10 @@ import { db } from "@/lib/server/db";
 import { requireAdmin, requirePro } from "@/lib/server/session";
 import login from "@/pages/api/auth/login";
 import logout from "@/pages/api/auth/logout";
-import register from "@/pages/api/auth/register";
 import me from "@/pages/api/me";
 import { callApi } from "./call-api";
+import { password, signUp } from "./sign-up";
 
-const password = "correct horse";
 const adminOnly = apiRoute({
   GET: async (req, res) => {
     await requireAdmin(req);
@@ -24,19 +23,6 @@ const proOnly = apiRoute({
   },
 });
 
-let nextUser = 0;
-/** Registers a fresh user from its own IP address, so rate limits do not leak between tests. */
-const signUp = async (overrides: Record<string, unknown> = {}) => {
-  nextUser += 1;
-  const email = `user${nextUser}@example.com`;
-  const response = await callApi(register, {
-    method: "POST",
-    headers: { "x-real-ip": `10.0.0.${nextUser}` },
-    body: { name: "Test User", email, password, ...overrides },
-  });
-  const [user] = await db.select().from(users).where(eq(users.email, email));
-  return { ...response, email, user };
-};
 const logIn = (email: string, attempt = password, ip = "10.1.0.1") =>
   callApi(login, {
     method: "POST",

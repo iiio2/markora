@@ -16,7 +16,7 @@ export const registerUser = async (input: z.output<typeof registerSchema>) => {
     .returning({ id: users.id });
   if (!user) {
     const message = "An account with this email already exists";
-    throw new ApiError(409, message, { email: [message] });
+    throw new ApiError(409, message, { fields: { email: [message] } });
   }
   return user.id;
 };
