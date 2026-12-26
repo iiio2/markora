@@ -22,6 +22,7 @@ pnpm dev               # http://localhost:3000
 | --- | --- |
 | `DATABASE_URL` | Neon Postgres connection string |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin account, used only by `pnpm db:seed`. The password needs at least 12 characters. |
+| `OPENAI_API_KEY` | Optional. Turns on real AI replies from OpenAI. |
 
 ## Checks
 
@@ -46,7 +47,7 @@ If fewer active questions exist than an exam asks for, the exam uses all of them
 
 A correct answer is worth 1 mark, a wrong one -0.5 and a skipped one 0. Scores can be negative.
 
-The brief left these open, so we chose defaults. They are stored in the database, not in code:
+The brief left these open, so we chose defaults. They are stored in the database, and admins can change them:
 
 - **Pass mark:** 40% of total marks
 - **Free plan:** 10 practice questions and 1 Quick Commute Run a day, resetting at midnight in Dhaka
@@ -58,6 +59,23 @@ The server keeps the time and does the scoring. If the tab is closed, the exam i
 Wrong and skipped exam questions, and wrong practice answers, go into the Mistake Vault. Everyone can review it, and Pro users can retry.
 
 **Checkout is simulated.** It takes no payment and asks for no card details. To get Pro access, log in and check out.
+
+## AI study help
+
+Pro users get two AI features:
+
+- **Explain Simply** explains a question they answered incorrectly, in the question's language.
+- **Study plan** analyses their last 10 exams and suggests what to study, in Bangla or English.
+
+With `OPENAI_API_KEY` set, replies come from GPT-6.1 Terra. Without a key, or if OpenAI fails or takes longer than 40 seconds, the app builds the reply from the stored explanation and the user's own scores. Each reply says which one it is, through `source: "ai"` or `source: "fallback"`.
+
+OpenAI receives only question content and score totals, never names or emails, and is told not to store the replies. Its explanations are saved, so each question is paid for once, and are cleared when an admin edits the question.
+
+## Admin
+
+Log in with the account from `ADMIN_EMAIL`. Admins can manage questions, subjects and topics, change exam rules and plan limits, and view users, subscriptions and results.
+
+Changes apply to exams started afterwards. Running and finished exams keep the questions and rules they started with. Deleting a question only hides it, because past results still use it.
 
 ## Deployment
 

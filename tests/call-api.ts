@@ -8,6 +8,9 @@ type CallOptions = {
   query?: Record<string, string>;
 };
 
+/** Loses the same things a real request does, such as undefined fields and Date objects. */
+const throughJson = (value: unknown) => JSON.parse(JSON.stringify(value));
+
 /** Calls an API route directly. `cookie` is the session cookie value from an earlier call. */
 export const callApi = async (
   handler: NextApiHandler,
@@ -18,7 +21,7 @@ export const callApi = async (
 
   const req = {
     method,
-    body,
+    body: body === undefined ? undefined : throughJson(body),
     query,
     url: "/api/test",
     headers: { host: "localhost:3000", ...headers },
@@ -32,7 +35,7 @@ export const callApi = async (
       return this;
     },
     json(value: unknown) {
-      result.body = JSON.parse(JSON.stringify(value));
+      result.body = throughJson(value);
     },
   } as unknown as NextApiResponse;
 

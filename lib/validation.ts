@@ -75,3 +75,7 @@ export const vaultRetrySchema = z.strictObject({
 });
 
 export const checkoutSchema = z.strictObject({ plan: z.literal("pro") });
+
+export const explainSchema = z.strictObject({ questionId: rowId });
+
+export const studyPlanSchema = z.strictObject({ language: z.enum(["bn", "en"]) });

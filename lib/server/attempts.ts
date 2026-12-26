@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, gte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { attemptQuestions, attempts, questions, subjects, topics } from "@/db/schema";
 import { breakdown, isPass, outcomeOf, tally } from "@/lib/exam/scoring";
@@ -60,8 +60,8 @@ const finalise = (attemptId: string, { onlyIfExpired }: { onlyIfExpired: boolean
     });
   });
 
-/** Loads the user's own attempt, first scoring it if time ran out while the tab was closed. */
-const getOwnAttempt = async (userId: string, attemptId: string) => {
+/** Loads an attempt, first scoring it if time ran out while the tab was closed. */
+const loadAttempt = async (attemptId: string, where: SQL | undefined) => {
   const load = async () => {
     const [row] = await db
       .select({
@@ -70,7 +70,7 @@ const getOwnAttempt = async (userId: string, attemptId: string) => {
         serverTime: sql<Date>`now()`.mapWith(attempts.startedAt),
       })
       .from(attempts)
-      .where(and(eq(attempts.id, attemptId), eq(attempts.userId, userId)));
+      .where(where);
     if (!row) throw new ApiError(404, "Not found");
     return row;
   };
@@ -78,6 +78,22 @@ const getOwnAttempt = async (userId: string, attemptId: string) => {
   if (row.attempt.status === "submitted" || !row.expired) return row;
   await finalise(attemptId, { onlyIfExpired: true });
   return load();
+};
+
+const getOwnAttempt = (userId: string, attemptId: string) =>
+  loadAttempt(attemptId, and(eq(attempts.id, attemptId), eq(attempts.userId, userId)));
+
+const EXPIRED_BATCH = 20;
+
+/** Scores exams whose owners never came back, a batch at a time to keep the request short. */
+export const finaliseExpiredAttempts = async () => {
+  const expired = await db
+    .select({ id: attempts.id })
+    .from(attempts)
+    .where(and(eq(attempts.status, "in_progress"), isExpired))
+    .orderBy(asc(attempts.expiresAt))
+    .limit(EXPIRED_BATCH);
+  for (const { id } of expired) await finalise(id, { onlyIfExpired: true });
 };
 
 export const getActiveAttempt = async (userId: string) => {
@@ -279,7 +295,7 @@ export const submitAttempt = async (userId: string, attemptId: string) => {
   if (attempt.status === "in_progress") await finalise(attemptId, { onlyIfExpired: false });
 };
 
-const toSummary = (attempt: Attempt) => {
+export const toSummary = (attempt: Attempt) => {
   const score = Number(attempt.score);
   const totalMarks = Number(attempt.totalMarks);
   return {
@@ -299,12 +315,8 @@ const toSummary = (attempt: Attempt) => {
   };
 };
 
-export const getResult = async (userId: string, attemptId: string) => {
-  // Covers this attempt as well as any other. Must come first: it scores an attempt that has just
-  // expired, so the row loaded next is always final.
-  await requireNoActiveAttempt(userId);
-  const { attempt } = await getOwnAttempt(userId, attemptId);
-  const rows = await getAttemptQuestions(attemptId);
+const buildResult = async (attempt: Attempt) => {
+  const rows = await getAttemptQuestions(attempt.id);
   return {
     ...toSummary(attempt),
     marksCorrect: Number(attempt.marksCorrect),
@@ -322,6 +334,21 @@ export const getResult = async (userId: string, attemptId: string) => {
       outcome: outcomeOf(row),
     })),
   };
+};
+
+/** Any user's result. Only for admin routes. */
+export const getResultForAdmin = async (attemptId: string) => {
+  const { attempt } = await loadAttempt(attemptId, eq(attempts.id, attemptId));
+  if (attempt.status !== "submitted") throw new ApiError(409, "This exam is still running");
+  return { userId: attempt.userId, ...(await buildResult(attempt)) };
+};
+
+export const getResult = async (userId: string, attemptId: string) => {
+  // Covers this attempt as well as any other. Must come first: it scores an attempt that has just
+  // expired, so the row loaded next is always final.
+  await requireNoActiveAttempt(userId);
+  const { attempt } = await getOwnAttempt(userId, attemptId);
+  return buildResult(attempt);
 };
 
 export const listAttempts = async (userId: string) => {

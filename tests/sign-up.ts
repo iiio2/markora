@@ -20,6 +20,12 @@ export const signUp = async (overrides: Record<string, unknown> = {}) => {
   return { ...response, email, user };
 };
 
+export const signUpAdmin = async () => {
+  const account = await signUp();
+  await db.update(users).set({ role: "admin" }).where(eq(users.id, account.user.id));
+  return account;
+};
+
 export const signUpPro = async () => {
   const account = await signUp();
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
