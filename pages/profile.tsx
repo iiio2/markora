@@ -1,7 +1,7 @@
 import type { InferGetServerSidePropsType } from "next";
 import { useRouter } from "next/router";
 import { useState } from "react";
-import { Button } from "@/components/button";
+import { Button, ButtonLink } from "@/components/button";
 import { Form } from "@/components/form";
 import { AppLayout } from "@/components/layout";
 import { Notice } from "@/components/notice";
@@ -65,6 +65,9 @@ export default function ProfilePage({
                   EXAM_NAMES.quick_commute,
                 )} a day`}
           </p>
+          <ButtonLink href="/pricing" variant="secondary" className="mt-3">
+            {user.plan === "pro" ? "See what Pro includes" : "Get Pro"}
+          </ButtonLink>
         </section>
 
         <section className="flex flex-col gap-5">

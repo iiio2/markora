@@ -47,11 +47,15 @@
     color: var(--color-ink);
     /* The font's own spaces are narrow enough to make short words run together. */
     word-spacing: 0.08em;
+    /* Names and questions can contain a word wider than a phone. */
+    overflow-wrap: break-word;
   }
 
   /* Browsers reset this on controls. */
   button,
-  input {
+  input,
+  select,
+  textarea {
     word-spacing: inherit;
   }
 

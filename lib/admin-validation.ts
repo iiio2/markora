@@ -9,13 +9,13 @@ const textSchema = (max: number) => z.string().trim().min(1, "This cannot be emp
 
 /** `trim` keeps the zero-width joiners that Bangla text needs. */
 const questionFields = {
-  topicId: idSchema,
+  topicId: z.int("Choose a topic").positive("Choose a topic").max(MAX_ID),
   question: textSchema(2000),
   optionA: textSchema(500),
   optionB: textSchema(500),
   optionC: textSchema(500),
   optionD: textSchema(500),
-  correctAnswer: z.enum(["A", "B", "C", "D"]),
+  correctAnswer: z.enum(["A", "B", "C", "D"], "Choose the correct answer"),
   explanation: textSchema(4000),
 };
 
@@ -52,20 +52,26 @@ export const createTopicSchema = z.strictObject({ subjectId: idSchema, name: nam
 export const rowIdSchema = z.object({ id: queryIdSchema });
 
 /** Stored as an exact decimal with two places. */
-const decimalSchema = (min: number, max: number) =>
+const decimalSchema = (min: number, max: number, message = `Enter a number from ${min} to ${max}`) =>
   z
-    .number()
-    .min(min)
-    .max(max)
+    .number(message)
+    .min(min, message)
+    .max(max, message)
     .refine((value) => Number(value.toFixed(2)) === value, "Use at most two decimal places")
     .transform((value) => value.toFixed(2));
 
+const wholeNumberSchema = (min: number, max: number) => {
+  const message = `Enter a whole number from ${min} to ${max}`;
+  return z.int(message).min(min, message).max(max, message);
+};
+
 const examSettingsSchema = z
   .strictObject({
-    questionCount: z.number().int().min(1).max(500),
-    durationMinutes: z.number().int().min(1).max(600),
+    questionCount: wholeNumberSchema(1, 500),
+    durationMinutes: wholeNumberSchema(1, 600),
     marksCorrect: decimalSchema(0.01, 100),
-    marksIncorrect: decimalSchema(-100, 0),
+    // The form asks for the marks taken off, so the message has no minus sign.
+    marksIncorrect: decimalSchema(-100, 0, "Enter a number from 0 to 100"),
     passPercentage: decimalSchema(0, 100),
   })
   .partial();
@@ -77,10 +83,10 @@ export const updateSettingsSchema = z.strictObject({
     .default({}),
   limits: z
     .strictObject({
-      freePracticePerDay: z.number().int().min(0).max(10_000),
-      freeQuickRunsPerDay: z.number().int().min(0).max(1000),
-      masteryStreak: z.number().int().min(1).max(20),
-      proDurationDays: z.number().int().min(1).max(3650),
+      freePracticePerDay: wholeNumberSchema(0, 10_000),
+      freeQuickRunsPerDay: wholeNumberSchema(0, 1000),
+      masteryStreak: wholeNumberSchema(1, 20),
+      proDurationDays: wholeNumberSchema(1, 3650),
     })
     .partial()
     .default({}),

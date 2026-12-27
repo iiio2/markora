@@ -76,11 +76,11 @@ export const ExamScreen = ({ exam, onEnded }: { exam: RunningExam; onEnded: () =
           </Button>
           <Button
             variant="secondary"
-            aria-label={`All questions, ${answered} of ${total} answered`}
+            aria-label={`${answered}/${total} answered, show all questions`}
             className="flex-col gap-0! py-0! leading-tight tabular-nums lg:invisible"
             onClick={() => setOpenDialog("palette")}
           >
-            {answered}/{total}
+            {answered}/{total}{" "}
             <span className="text-sm font-medium">answered</span>
           </Button>
           <Button

@@ -67,6 +67,7 @@ export const listVault = async (
     masteryStreak,
     entries: rows.map(({ entry, question, topic, subject }) => ({
       id: entry.id,
+      questionId: question.id,
       version: versionOf(question),
       reason: entry.reason,
       correctStreak: entry.correctStreak,

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import type { ReactNode } from "react";
 import { HOME_PATH } from "@/lib/paths";
-import { HomeIcon, UserIcon } from "./icons";
+import { BookIcon, HomeIcon, PencilIcon, UserIcon } from "./icons";
+import { PageHead } from "./page-head";
 
 const Frame = ({
   homeHref,
@@ -50,8 +51,14 @@ export const PublicLayout = ({ action, children }: { action?: ReactNode; childre
 
 const destinations = [
   { href: HOME_PATH, label: "Home", icon: HomeIcon },
+  { href: "/practice", label: "Practice", icon: PencilIcon },
+  { href: "/vault", label: "Vault", icon: BookIcon },
   { href: "/profile", label: "Profile", icon: UserIcon },
 ];
+
+/** Marks a section's link on its inner pages too. */
+const currentIf = (pathname: string, href: string) =>
+  pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined;
 
 /** For logged-in users. The navigation is in the header on wide screens and at the bottom on phones. */
 export const AppLayout = ({ children }: { children: ReactNode }) => {
@@ -60,8 +67,8 @@ export const AppLayout = ({ children }: { children: ReactNode }) => {
     <li key={href} className="flex-1">
       <Link
         href={href}
-        aria-current={pathname === href ? "page" : undefined}
-        className="flex min-h-14 flex-col items-center justify-center border-t-4 border-transparent px-4 font-medium text-muted hover:text-ink aria-[current=page]:border-brand aria-[current=page]:font-bold aria-[current=page]:text-ink sm:flex-row sm:gap-2 sm:border-t-0 sm:border-b-4"
+        aria-current={currentIf(pathname, href)}
+        className="flex min-h-14 flex-col items-center justify-center border-t-4 border-transparent px-2 font-medium text-muted hover:text-ink aria-[current=page]:border-brand aria-[current=page]:font-bold aria-[current=page]:text-ink sm:flex-row sm:gap-2 sm:px-4 sm:border-t-0 sm:border-b-4"
       >
         <Icon />
         {label}
@@ -83,6 +90,49 @@ export const AppLayout = ({ children }: { children: ReactNode }) => {
         </nav>
       }
     >
+      {children}
+    </Frame>
+  );
+};
+
+const adminSections = [
+  { href: "/admin/questions", label: "Questions" },
+  { href: "/admin/subjects", label: "Subjects" },
+  { href: "/admin/settings", label: "Settings" },
+  { href: "/admin/users", label: "Users" },
+  { href: "/admin/subscriptions", label: "Subscriptions" },
+  { href: "/admin/results", label: "Results" },
+];
+
+export const AdminLayout = ({ title, children }: { title: string; children: ReactNode }) => {
+  const { pathname } = useRouter();
+
+  return (
+    <Frame
+      homeHref={HOME_PATH}
+      actions={
+        <Link href={HOME_PATH} className="flex min-h-11 items-center font-semibold text-brand underline">
+          Leave admin
+        </Link>
+      }
+    >
+      <PageHead title={`${title}, admin`} />
+      <nav aria-label="Admin" className="-mt-4 mb-8">
+        <ul className="grid grid-cols-3 border-b border-line sm:grid-cols-6">
+          {adminSections.map(({ href, label }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={currentIf(pathname, href)}
+                className="flex min-h-11 items-center justify-center border-b-4 border-transparent font-medium text-muted hover:text-ink aria-[current=page]:border-brand aria-[current=page]:font-bold aria-[current=page]:text-ink"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <h1 className="mb-6 text-3xl font-bold">{title}</h1>
       {children}
     </Frame>
   );

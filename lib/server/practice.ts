@@ -12,7 +12,7 @@ import { lockUserOutsideExam } from "./user-lock";
 import { addToVault } from "./vault";
 
 /** Practice questions left today. Null means unlimited. */
-const practiceLeft = async (tx: Database, user: SessionUser) => {
+export const practiceLeft = async (user: SessionUser, tx: Database = db) => {
   if (user.plan === "pro") return null;
   const { freePracticePerDay } = await getAppSettings(tx);
   const [{ used }] = await tx
@@ -29,7 +29,7 @@ export const getPracticeQuestion = async (
   user: SessionUser,
   { subjectId, topicId }: z.output<typeof practiceFilterSchema>,
 ) => {
-  const remaining = await practiceLeft(db, user);
+  const remaining = await practiceLeft(user);
   if (remaining === 0) return { question: null, remaining };
 
   const [row] = await db
@@ -71,7 +71,7 @@ export const answerPracticeQuestion = async (
 ) =>
   db.transaction(async (tx) => {
     await lockUserOutsideExam(tx, user.id);
-    const remaining = await practiceLeft(tx, user);
+    const remaining = await practiceLeft(user, tx);
     if (remaining === 0) {
       throw new ApiError(403, "You have used today's free practice. It resets at midnight.", {
         code: "daily_limit",

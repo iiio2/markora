@@ -1,4 +1,5 @@
 import type { InferGetServerSidePropsType } from "next";
+import Link from "next/link";
 import { ButtonLink } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { AppLayout } from "@/components/layout";
@@ -21,11 +22,22 @@ export const getServerSideProps = userPage(async (_context, user) => {
 
 type Props = InferGetServerSidePropsType<typeof getServerSideProps>;
 
+const PricingLink = ({ children }: { children: string }) => (
+  <Link href="/pricing" className="inline-flex min-h-11 items-center font-semibold text-brand underline">
+    {children}
+  </Link>
+);
+
 const ExamAction = ({ exam }: { exam: Exam }) => {
-  if (exam.needsPro) return <p className="font-semibold text-brand">Included in Pro</p>;
+  if (exam.needsPro) return <PricingLink>Get Pro to take this exam</PricingLink>;
   if (exam.questionCount === 0) return <p className="text-muted">No questions available yet</p>;
   if (exam.runsLeftToday === 0) {
-    return <p className="text-muted">You have used today’s free run. It resets at midnight.</p>;
+    return (
+      <div>
+        <p className="text-muted">You have used today’s free run. It resets at midnight.</p>
+        <PricingLink>Get Pro for unlimited runs</PricingLink>
+      </div>
+    );
   }
   return <StartExam exam={exam} />;
 };
@@ -55,7 +67,14 @@ export default function DashboardPage({ user, active, exams, results }: Props) {
   return (
     <AppLayout>
       <PageHead title="Home" />
-      <h1 className="text-3xl font-bold break-words">Welcome, {user.name}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 text-3xl font-bold break-words">Welcome, {user.name}</h1>
+        {user.role === "admin" && (
+          <ButtonLink href="/admin/questions" variant="secondary">
+            Admin area
+          </ButtonLink>
+        )}
+      </div>
 
       {active && (
         <section className="mt-6 flex flex-col gap-3 rounded-lg border-2 border-brand bg-paper p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -88,6 +107,18 @@ export default function DashboardPage({ user, active, exams, results }: Props) {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="mt-10 flex flex-col gap-3 rounded-lg border border-line bg-paper p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl font-bold">Study plan</h2>
+          <p className="text-lg text-muted">
+            See your weakest topics and what to study each day
+          </p>
+        </div>
+        <ButtonLink href="/study-plan" variant="secondary" className="shrink-0">
+          Open study plan
+        </ButtonLink>
       </section>
 
       <section className="mt-10">

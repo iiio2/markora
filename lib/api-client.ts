@@ -18,16 +18,25 @@ export class RequestError extends Error {
 
 /** Long enough for a slow phone connection, short enough that a dead one is noticed. */
 const TIMEOUT_MS = 20_000;
+/** Matches the time limit of the AI routes. */
+export const AI_TIMEOUT_MS = 60_000;
 
-type RequestOptions = { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown };
+type RequestOptions = {
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  body?: unknown;
+  timeoutMs?: number;
+};
 
-export const request = async <T>(path: string, { method = "GET", body }: RequestOptions = {}) => {
+export const request = async <T>(
+  path: string,
+  { method = "GET", body, timeoutMs = TIMEOUT_MS }: RequestOptions = {},
+) => {
   const send = async () => {
     const response = await fetch(path, {
       method,
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     // A proxy or a crash can answer with HTML instead of JSON.
     return { response, data: await response.json().catch(() => null) };

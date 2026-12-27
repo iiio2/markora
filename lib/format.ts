@@ -31,3 +31,9 @@ export const formatTime = (iso: string) => timeFormat.format(new Date(iso));
 /** Bangla keyboards type Bangla digits, even in number fields. */
 export const toLatinDigits = (text: string) =>
   text.replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - "০".charCodeAt(0)));
+
+/** A number typed into a form. Null when empty, and NaN when it is not a number. */
+export const readNumber = (values: FormData, name: string) => {
+  const text = toLatinDigits(String(values.get(name) ?? "").trim());
+  return text === "" ? null : Number(text);
+};

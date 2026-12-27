@@ -1,17 +1,23 @@
-import { type ComponentProps, useId, useState } from "react";
+import { type ComponentProps, type ReactNode, useId, useState } from "react";
 import { AlertIcon } from "./icons";
 
-type FieldProps = Omit<ComponentProps<"input">, "id" | "className"> & {
-  label: string;
-  name: string;
-  hint?: string;
-  error?: string;
+type FieldText = { label: string; hint?: string; error?: string };
+
+type ControlProps = {
+  id: string;
+  className: string;
+  "aria-invalid"?: true;
+  "aria-describedby"?: string;
 };
 
-export const Field = ({ label, hint, error, type = "text", ...input }: FieldProps) => {
+/** The label, hint and error around a control. `children` puts the given props on the control. */
+const FieldFrame = ({
+  label,
+  hint,
+  error,
+  children,
+}: FieldText & { children: (props: ControlProps) => ReactNode }) => {
   const id = useId();
-  const [visible, setVisible] = useState(false);
-  const isPassword = type === "password";
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
 
   return (
@@ -24,28 +30,14 @@ export const Field = ({ label, hint, error, type = "text", ...input }: FieldProp
           {hint}
         </p>
       )}
-      <div className="relative">
-        <input
-          {...input}
-          id={id}
-          type={isPassword && visible ? "text" : type}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy || undefined}
-          className={`min-h-12 w-full rounded-md border bg-paper px-3 text-lg ${
-            isPassword ? "pr-20" : ""
-          } ${error ? "border-2 border-danger" : "border-outline"}`}
-        />
-        {isPassword && (
-          <button
-            type="button"
-            aria-label={`${visible ? "Hide" : "Show"} password`}
-            onClick={() => setVisible(!visible)}
-            className="absolute inset-y-0 right-0 min-w-16 rounded-md px-3 font-semibold text-brand"
-          >
-            {visible ? "Hide" : "Show"}
-          </button>
-        )}
-      </div>
+      {children({
+        id,
+        className: `min-h-12 w-full rounded-md border bg-paper px-3 text-lg ${
+          error ? "border-2 border-danger" : "border-outline"
+        }`,
+        "aria-invalid": error ? true : undefined,
+        "aria-describedby": describedBy || undefined,
+      })}
       {error && (
         <p id={`${id}-error`} className="flex gap-1.5 font-medium text-danger">
           <AlertIcon />
@@ -55,3 +47,53 @@ export const Field = ({ label, hint, error, type = "text", ...input }: FieldProp
     </div>
   );
 };
+
+type FieldProps<Tag extends "input" | "select" | "textarea"> = FieldText & { name: string } & Omit<
+    ComponentProps<Tag>,
+    keyof ControlProps | "name"
+  >;
+
+export const Field = ({ label, hint, error, type = "text", ...input }: FieldProps<"input">) => {
+  const [visible, setVisible] = useState(false);
+  const isPassword = type === "password";
+
+  return (
+    <FieldFrame label={label} hint={hint} error={error}>
+      {({ className, ...control }) => (
+        <div className="relative">
+          <input
+            {...input}
+            {...control}
+            type={isPassword && visible ? "text" : type}
+            className={`${className} ${isPassword ? "pr-20" : ""}`}
+          />
+          {isPassword && (
+            <button
+              type="button"
+              aria-label={`${visible ? "Hide" : "Show"} password`}
+              onClick={() => setVisible(!visible)}
+              className="absolute inset-y-0 right-0 min-w-16 rounded-md px-3 font-semibold text-brand"
+            >
+              {visible ? "Hide" : "Show"}
+            </button>
+          )}
+        </div>
+      )}
+    </FieldFrame>
+  );
+};
+
+/** `children` are the options. */
+export const SelectField = ({ label, hint, error, ...select }: FieldProps<"select">) => (
+  <FieldFrame label={label} hint={hint} error={error}>
+    {(control) => <select {...select} {...control} />}
+  </FieldFrame>
+);
+
+export const TextAreaField = ({ label, hint, error, ...textarea }: FieldProps<"textarea">) => (
+  <FieldFrame label={label} hint={hint} error={error}>
+    {({ className, ...control }) => (
+      <textarea {...textarea} {...control} className={`${className} py-2`} />
+    )}
+  </FieldFrame>
+);

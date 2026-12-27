@@ -1,13 +1,23 @@
-import type { GetServerSidePropsContext } from "next";
+import type { GetServerSideProps, GetServerSidePropsContext } from "next";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seedContent } from "@/db/seed-database";
-import { formatDuration, formatMarks, formatNumber, formatTime, toLatinDigits } from "@/lib/format";
+import {
+  formatDuration,
+  formatMarks,
+  formatNumber,
+  formatTime,
+  readNumber,
+  toLatinDigits,
+} from "@/lib/format";
 import { safeNextPath } from "@/lib/paths";
 import { db } from "@/lib/server/db";
 import { adminPage, guestPage, userPage } from "@/lib/server/page";
 import { getServerSideProps as dashboard } from "@/pages/dashboard";
 import { getServerSideProps as examPage } from "@/pages/exam/[id]";
-import { expire, start } from "./exam-session";
+import { getServerSideProps as practicePage } from "@/pages/practice";
+import { getServerSideProps as practiceQuestionPage } from "@/pages/practice/questions";
+import { getServerSideProps as vaultPage } from "@/pages/vault";
+import { expire, session, start } from "./exam-session";
 import { signUp, signUpAdmin } from "./sign-up";
 
 const visit = ({ cookie, url = "/vault?status=mastered", query = {} }: {
@@ -78,6 +88,67 @@ describe("exam pages", () => {
   });
 });
 
+describe("study pages", () => {
+  beforeAll(() => seedContent(db));
+
+  it("sends a practice question without its answer", async () => {
+    const { cookie } = await signUp();
+    const result = await practiceQuestionPage(visit({ cookie, query: { topicId: "" } }));
+    expect(result).toMatchObject({ props: { data: { filter: {}, first: { remaining: 10 } } } });
+    expect(JSON.stringify(result)).not.toMatch(/correctAnswer|explanation/);
+  });
+
+  it("filters the vault, and ignores a malformed filter", async () => {
+    const { cookie } = await signUp();
+    const { id } = (await start(cookie)).body;
+    await session(cookie, id).submit();
+    const open = (status: string) => vaultPage(visit({ cookie, query: { status } }));
+    expect(await open("mastered")).toMatchObject({ props: { data: { entries: [] } } });
+    expect(await open("made-up")).toMatchObject({
+      props: { data: { status: "learning", entries: { length: 50 } } },
+    });
+  });
+
+  it.each([
+    ["practice", practicePage],
+    ["practice questions", practiceQuestionPage],
+    ["vault", vaultPage],
+  ])("closes %s during an exam", async (_name, page: GetServerSideProps) => {
+    const { cookie } = await signUp();
+    await start(cookie);
+    expect(await page(visit({ cookie }))).toEqual({
+      props: { data: null, user: expect.any(Object) },
+    });
+  });
+});
+
+describe("admin pages", () => {
+  // Finds every admin page, so a new one cannot be added without a role check.
+  const modules = (import.meta as any).glob("../pages/admin/**/*.tsx", { eager: true });
+  const pages = Object.entries(modules as Record<string, { getServerSideProps: GetServerSideProps }>);
+
+  it("covers all the admin pages", () => {
+    expect(pages).toHaveLength(9);
+  });
+
+  it.each(pages)("hides %s from normal users", async (_path, { getServerSideProps }) => {
+    const { cookie } = await signUp();
+    const context = { ...visit({ cookie }), params: { id: "1" } };
+    expect(await getServerSideProps(context)).toEqual({ notFound: true });
+    expect(await getServerSideProps(visit({}))).toHaveProperty("redirect");
+  });
+
+  it("answers an unknown or malformed question id with a 404", async () => {
+    const { cookie } = await signUpAdmin();
+    const { getServerSideProps } = modules["../pages/admin/questions/[id].tsx"];
+    for (const id of ["999999", "abc"]) {
+      expect(await getServerSideProps({ ...visit({ cookie }), params: { id } })).toEqual({
+        notFound: true,
+      });
+    }
+  });
+});
+
 describe("safeNextPath", () => {
   it("keeps paths on this site", () => {
     expect(safeNextPath("/vault?status=mastered#top")).toBe("/vault?status=mastered#top");
@@ -120,5 +191,18 @@ describe("formatting", () => {
 
   it("reads Bangla digits", () => {
     expect(toLatinDigits("৪৭ and 50")).toBe("47 and 50");
+  });
+
+  it("reads numbers from a form, telling empty from invalid", () => {
+    const values = new FormData();
+    for (const [name, text] of [["bangla", " ৫৫ "], ["empty", " "], ["text", "ten"]]) {
+      values.set(name, text);
+    }
+    expect(["bangla", "empty", "missing", "text"].map((name) => readNumber(values, name))).toEqual([
+      55,
+      null,
+      null,
+      Number.NaN,
+    ]);
   });
 });

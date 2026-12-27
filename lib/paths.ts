@@ -21,6 +21,10 @@ export const safeNextPath = (next: unknown) => {
 export const authPath = (page: "/login" | "/register", next: string) =>
   next === HOME_PATH ? page : `${page}?next=${encodeURIComponent(next)}`;
 
+/** Loads the page's data again after a change, without moving the page. */
+export const refreshPage = (router: NextRouter) =>
+  router.replace(router.asPath, undefined, { scroll: false });
+
 /** For when the session ended while a page was open. Comes back here after login. */
 export const goToLogin = (router: NextRouter) =>
   router.push(authPath("/login", safeNextPath(router.asPath)));

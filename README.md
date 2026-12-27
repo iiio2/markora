@@ -1,6 +1,26 @@
 # Markora
 
-Mobile-first online exam platform for the BCS Preliminary, in Bangla and English.
+Mobile-first online exam platform for the BCS Preliminary, in Bangla and English. Users sit timed exams, practise by subject or topic, retry their mistakes and get AI study help.
+
+**Live URL:** not deployed yet.
+
+## Access for evaluators
+
+- **Free:** create an account at `/register`.
+- **Pro:** log in, open `/pricing` and complete the simulated checkout. It is free and starts at once.
+- **Admin:** log in with the `ADMIN_EMAIL` and `ADMIN_PASSWORD` that were set when `pnpm db:seed` ran, then choose "Admin area" on the home page. Registration never creates an admin.
+
+## Stack
+
+| Choice | Reason |
+| --- | --- |
+| Next.js 16 (Pages Router), React 19, TypeScript | Pages and the JSON API live in one project, and pages load their data on the server, where access is checked |
+| Neon Postgres | Starting and submitting an exam need real transactions, and Neon works well with serverless functions |
+| Drizzle ORM | Typed queries close to SQL. It uses Neon's WebSocket driver, because the HTTP one has no interactive transactions. |
+| Tailwind CSS 4 | Small CSS for phones, with every colour defined once in `styles/globals.css` |
+| Zod | One set of input rules for each API route |
+| bcryptjs | Password hashing without a native build step |
+| Vitest and PGlite | Tests run the real migrations and SQL on an in-memory Postgres |
 
 ## Setup
 
@@ -64,18 +84,22 @@ Wrong and skipped exam questions, and wrong practice answers, go into the Mistak
 
 Pro users get two AI features:
 
-- **Explain Simply** explains a question they answered incorrectly, in the question's language.
+- **Explain Simply with AI** explains a question they answered incorrectly, in the question's language. It appears after a wrong practice answer and in the Mistake Vault.
 - **Study plan** analyses their last 10 exams and suggests what to study, in Bangla or English.
 
-With `OPENAI_API_KEY` set, replies come from GPT-6.1 Terra. Without a key, or if OpenAI fails or takes longer than 40 seconds, the app builds the reply from the stored explanation and the user's own scores. Each reply says which one it is, through `source: "ai"` or `source: "fallback"`.
+With `OPENAI_API_KEY` set, replies come from GPT-6.1 Terra. Without a key, or if OpenAI fails or takes longer than 40 seconds, the app builds the reply from the stored explanation and the user's own scores. The page labels each reply "Written by AI" or "Not written by AI".
 
-OpenAI receives only question content and score totals, never names or emails, and is told not to store the replies. Its explanations are saved, so each question is paid for once even if several users ask at the same time, and are cleared when an admin edits the question. Mistakes in a past exam are explained from the question as it was in that exam.
+OpenAI receives only question content and score totals, never names or emails, and is told not to store the replies. Its explanations are saved, so each question is paid for once even if several users ask at the same time, and are cleared when an admin edits the question. The API can also explain a mistake from a past exam, using the question as it was in that exam.
 
 ## Admin
 
-Log in with the account from `ADMIN_EMAIL`. Admins can manage questions, subjects and topics, change exam rules and plan limits, and view users, subscriptions and results.
+The admin area is at `/admin`. Admins can manage questions, subjects and topics, change exam rules and plan limits, and view users, subscriptions and results.
 
-Changes apply to exams started afterwards. Running and finished exams keep the questions and rules they started with. Deleting a question only hides it, because past results still use it.
+Changes apply to exams started afterwards. Running and finished exams keep the questions and rules they started with. Deleting a question only hides it, because past results still use it, and it can be restored.
+
+## Not built yet
+
+There is no page for a finished exam's subject breakdown and question review. The API returns both, the home page lists recent scores, and wrong and skipped questions can be reviewed in the Mistake Vault.
 
 ## Deployment
 

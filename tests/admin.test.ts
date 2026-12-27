@@ -220,6 +220,18 @@ describe("settings", () => {
     expect((await send(settingsRoute, "PATCH", { limits: { masteryStreak: 0 } })).status).toBe(400);
     expect((await send(settingsRoute, "PATCH", {})).status).toBe(200);
   });
+
+  it("names the exact field that is wrong", async () => {
+    const { body } = await send(settingsRoute, "PATCH", {
+      exams: { full_mock: { durationMinutes: null, marksIncorrect: 1 } },
+      limits: { masteryStreak: 0 },
+    });
+    expect(body.fields).toEqual({
+      "exams.full_mock.durationMinutes": ["Enter a whole number from 1 to 600"],
+      "exams.full_mock.marksIncorrect": ["Enter a number from 0 to 100"],
+      "limits.masteryStreak": ["Enter a whole number from 1 to 20"],
+    });
+  });
 });
 
 describe("users, subscriptions and results", () => {

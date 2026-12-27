@@ -15,6 +15,7 @@ export type ApiErrorCode =
 export type ApiErrorBody = {
   error: string;
   code?: ApiErrorCode;
+  /** Messages by field. Nested fields use their full path, such as "limits.masteryStreak". */
   fields?: Record<string, string[] | undefined>;
 };
 
@@ -32,8 +33,13 @@ export class ApiError extends Error {
 export const parseBody = <T extends z.ZodType>(req: NextApiRequest, schema: T): z.output<T> => {
   const result = schema.safeParse(req.body);
   if (result.success) return result.data;
-  const { formErrors, fieldErrors } = z.flattenError(result.error);
-  throw new ApiError(400, formErrors[0] ?? "Check the highlighted fields", { fields: fieldErrors });
+  const { issues } = result.error;
+  const fields: Record<string, string[]> = {};
+  for (const { path, message } of issues) {
+    if (path.length > 0) (fields[path.join(".")] ??= []).push(message);
+  }
+  const formError = issues.find(({ path }) => path.length === 0);
+  throw new ApiError(400, formError?.message ?? "Check the highlighted fields", { fields });
 };
 
 export const parseQuery = <T extends z.ZodType>(req: NextApiRequest, schema: T): z.output<T> => {
