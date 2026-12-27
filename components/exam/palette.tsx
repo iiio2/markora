@@ -18,7 +18,7 @@ const ReviewFlag = () => (
   </span>
 );
 
-/** Every question at a glance, filled in like an answer sheet. */
+/** Every question at a glance, drawn as stops: solid once answered. */
 export const Palette = ({
   answers,
   current,
@@ -32,7 +32,7 @@ export const Palette = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-wrap gap-x-5 gap-y-2">
         <li className="flex items-center gap-2">
           <span aria-hidden="true" className={`size-5 rounded-full border-2 ${filled}`} />
           {answered} answered
@@ -60,7 +60,7 @@ export const Palette = ({
                 .filter(Boolean)
                 .join(", ")}
               onClick={() => onSelect(position)}
-              className={`relative flex size-11 items-center justify-center rounded-full border-2 font-semibold tabular-nums aria-[current]:ring-4 aria-[current]:ring-brand/50 ${
+              className={`relative flex size-11 items-center justify-center rounded-full border-2 font-semibold tabular-nums transition-colors hover:border-brand aria-[current]:ring-3 aria-[current]:ring-offset-2 aria-[current]:ring-brand ${
                 selectedAnswer ? filled : hollow
               }`}
             >

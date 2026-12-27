@@ -25,9 +25,17 @@ export const Countdown = ({ deadline, onExpire }: { deadline: number; onExpire: 
   const warning = WARNINGS.find((minutes) => left <= minutes * MINUTE_MS);
 
   return (
-    <div className="flex items-center gap-2">
+    <div
+      className={`flex items-center gap-2 rounded-md ${
+        warning === 1
+          ? "bg-danger px-3 py-1.5 text-paper"
+          : warning
+            ? "bg-edge px-3 py-1.5 text-ink"
+            : ""
+      }`}
+    >
       <ClockIcon />
-      <span role="timer" aria-label="Time left" className="text-2xl font-bold tabular-nums">
+      <span role="timer" aria-label="Time left" className="text-3xl leading-none font-extrabold font-stretch-80% tabular-nums">
         {formatDuration(left)}
       </span>
       {/* Changes only when a warning starts, so screen readers do not read every second. */}

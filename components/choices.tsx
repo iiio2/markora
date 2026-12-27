@@ -7,8 +7,9 @@ export type Options = Record<OptionKey, string>;
 
 const entriesOf = (options: Options) => Object.entries(options) as [OptionKey, string][];
 
-const bubble =
-  "flex size-8 shrink-0 items-center justify-center rounded-full border-2 pt-0.5 font-semibold";
+/** A letter on a plate, like the lettered exits of a metro station. */
+export const exitPlate =
+  "flex shrink-0 items-center justify-center rounded-md border-2 text-lg font-bold leading-none";
 
 /** The question with its options to choose from. Shows nothing about which one is correct. */
 export const Choices = ({
@@ -35,7 +36,7 @@ export const Choices = ({
       {entriesOf(options).map(([key, text]) => (
         <label
           key={key}
-          className="flex min-h-14 cursor-pointer items-center gap-3 rounded-md border border-outline bg-paper px-3 py-2 text-lg has-checked:border-ink has-checked:bg-tint has-checked:ring-1 has-checked:ring-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
+          className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border border-outline bg-paper px-3 py-2 text-lg transition-colors hover:border-ink has-checked:border-ink has-checked:bg-tint has-checked:ring-1 has-checked:ring-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
         >
           <input
             type="radio"
@@ -46,7 +47,7 @@ export const Choices = ({
             className="peer sr-only"
           />
           <span
-            className={`${bubble} border-brand text-brand peer-checked:border-ink peer-checked:bg-ink peer-checked:text-paper`}
+            className={`${exitPlate} size-9 border-ink transition-colors peer-checked:bg-edge motion-reduce:transition-none`}
           >
             {key}
           </span>
@@ -83,8 +84,18 @@ export const MarkedOptions = ({
           ? "border-danger text-danger"
           : "border-line text-ink";
       return (
-        <li key={key} className={`flex items-center gap-3 rounded-md border bg-paper px-3 py-2 ${color}`}>
-          <span className={`${bubble} border-current`}>{key}</span>
+        <li key={key} className={`flex items-center gap-3 rounded-lg border bg-paper px-3 py-2 ${color}`}>
+          <span
+            className={`${exitPlate} size-9 ${
+              isCorrect
+                ? "border-success bg-success text-paper"
+                : isSelected
+                  ? "border-danger bg-danger text-paper"
+                  : "border-outline"
+            }`}
+          >
+            {key}
+          </span>
           <span className="min-w-0 flex-1">
             <span lang={languageOf(text)} className="block text-lg break-words text-ink">
               {text}

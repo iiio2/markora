@@ -9,33 +9,41 @@ const Frame = ({
   homeHref,
   actions,
   footer,
+  fullWidth = false,
   children,
 }: {
   homeHref: string;
   actions?: ReactNode;
   footer?: ReactNode;
+  /** For pages that draw their own full-width sections and platform edge. */
+  fullWidth?: boolean;
   children: ReactNode;
 }) => (
   <div className="flex min-h-dvh flex-col">
     <a
       href="#content"
-      className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-paper focus:p-3 focus:font-semibold"
+      className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-paper focus:p-3 focus:font-semibold focus:text-ink"
     >
       Skip to content
     </a>
-    <header className="border-b border-line bg-paper">
+    <header className="bg-ink text-paper">
       <div className="mx-auto flex min-h-14 w-full max-w-4xl items-center justify-between px-4">
         <Link
           href={homeHref}
-          className="flex min-h-11 items-center gap-2 text-2xl font-extrabold"
+          className="flex min-h-11 items-center gap-2 text-2xl font-extrabold font-stretch-85%"
         >
-          <span aria-hidden="true" className="size-5 rounded-full border-2 border-brand bg-ink" />
+          <span aria-hidden="true" className="size-5 rounded-full border-4 border-paper" />
           Markora
         </Link>
         {actions}
       </div>
+      {!fullWidth && <div aria-hidden="true" className="h-2 bg-edge" />}
     </header>
-    <main id="content" tabIndex={-1} className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 outline-none">
+    <main
+      id="content"
+      tabIndex={-1}
+      className={`flex-1 outline-none ${fullWidth ? "" : "mx-auto w-full max-w-4xl px-4 py-7"}`}
+    >
       {children}
     </main>
     {footer}
@@ -43,8 +51,16 @@ const Frame = ({
 );
 
 /** For visitors who have not logged in. */
-export const PublicLayout = ({ action, children }: { action?: ReactNode; children: ReactNode }) => (
-  <Frame homeHref="/" actions={action}>
+export const PublicLayout = ({
+  action,
+  fullWidth,
+  children,
+}: {
+  action?: ReactNode;
+  fullWidth?: boolean;
+  children: ReactNode;
+}) => (
+  <Frame homeHref="/" actions={action} fullWidth={fullWidth}>
     {children}
   </Frame>
 );
@@ -60,40 +76,45 @@ const destinations = [
 const currentIf = (pathname: string, href: string) =>
   pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined;
 
-/** For logged-in users. The navigation is in the header on wide screens and at the bottom on phones. */
-export const AppLayout = ({ children }: { children: ReactNode }) => {
+const MainLinks = ({ className }: { className: string }) => {
   const { pathname } = useRouter();
-  const links = destinations.map(({ href, label, icon: Icon }) => (
-    <li key={href} className="flex-1">
-      <Link
-        href={href}
-        aria-current={currentIf(pathname, href)}
-        className="flex min-h-14 flex-col items-center justify-center border-t-4 border-transparent px-2 font-medium text-muted hover:text-ink aria-[current=page]:border-brand aria-[current=page]:font-bold aria-[current=page]:text-ink sm:flex-row sm:gap-2 sm:px-4 sm:border-t-0 sm:border-b-4"
-      >
-        <Icon />
-        {label}
-      </Link>
-    </li>
-  ));
-
   return (
-    <Frame
-      homeHref={HOME_PATH}
-      actions={
-        <nav aria-label="Main" className="hidden sm:block">
-          <ul className="flex">{links}</ul>
-        </nav>
-      }
-      footer={
-        <nav aria-label="Main" className="sticky bottom-0 border-t border-line bg-paper sm:hidden">
-          <ul className="flex">{links}</ul>
-        </nav>
-      }
-    >
-      {children}
-    </Frame>
+    <ul className="flex">
+      {destinations.map(({ href, label, icon: Icon }) => (
+        <li key={href} className="flex-1">
+          <Link
+            href={href}
+            aria-current={currentIf(pathname, href)}
+            className={`flex min-h-14 items-center justify-center font-medium aria-[current=page]:font-bold ${className}`}
+          >
+            <Icon />
+            {label}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 };
+
+/** For logged-in users. The navigation is in the header on wide screens and at the bottom on phones. */
+export const AppLayout = ({ children }: { children: ReactNode }) => (
+  <Frame
+    homeHref={HOME_PATH}
+    actions={
+      <nav aria-label="Main" className="hidden sm:block">
+        {/* The current tab runs into the platform edge below it. */}
+        <MainLinks className="gap-2 px-4 text-paper/85 hover:text-paper aria-[current=page]:bg-edge aria-[current=page]:text-ink" />
+      </nav>
+    }
+    footer={
+      <nav aria-label="Main" className="sticky bottom-0 z-20 border-t border-line bg-paper sm:hidden">
+        <MainLinks className="flex-col border-t-4 border-transparent px-2 text-muted aria-[current=page]:border-edge aria-[current=page]:text-ink" />
+      </nav>
+    }
+  >
+    {children}
+  </Frame>
+);
 
 const adminSections = [
   { href: "/admin/questions", label: "Questions" },
@@ -111,7 +132,7 @@ export const AdminLayout = ({ title, children }: { title: string; children: Reac
     <Frame
       homeHref={HOME_PATH}
       actions={
-        <Link href={HOME_PATH} className="flex min-h-11 items-center font-semibold text-brand underline">
+        <Link href={HOME_PATH} className="flex min-h-11 items-center font-semibold underline">
           Leave admin
         </Link>
       }

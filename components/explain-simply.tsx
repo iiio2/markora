@@ -29,13 +29,22 @@ const Reply = ({ explanation: { content, language, source } }: { explanation: Ex
 };
 
 /** For questions the user answered incorrectly. The server refuses any others. */
-export const ExplainSimply = ({ questionId, isPro }: { questionId: number; isPro: boolean }) => {
+export const ExplainSimply = ({
+  questionId,
+  attemptId,
+  isPro,
+}: {
+  questionId: number;
+  /** For past exams, so the question is explained as it was then. */
+  attemptId?: string;
+  isPro: boolean;
+}) => {
   const [explanation, setExplanation] = useState<Explanation | null>(null);
   const { run, pending, error } = useAction(async () =>
     setExplanation(
       await request<Explanation>("/api/ai/explain", {
         method: "POST",
-        body: { questionId },
+        body: { questionId, attemptId },
         timeoutMs: AI_TIMEOUT_MS,
       }),
     ),

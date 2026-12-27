@@ -16,9 +16,10 @@ import { getServerSideProps as dashboard } from "@/pages/dashboard";
 import { getServerSideProps as examPage } from "@/pages/exam/[id]";
 import { getServerSideProps as practicePage } from "@/pages/practice";
 import { getServerSideProps as practiceQuestionPage } from "@/pages/practice/questions";
+import { getServerSideProps as resultsPage } from "@/pages/results/[id]";
 import { getServerSideProps as vaultPage } from "@/pages/vault";
 import { expire, session, start } from "./exam-session";
-import { signUp, signUpAdmin } from "./sign-up";
+import { signUp, signUpAdmin, signUpPro } from "./sign-up";
 
 const visit = ({ cookie, url = "/vault?status=mastered", query = {} }: {
   cookie?: string;
@@ -107,6 +108,34 @@ describe("study pages", () => {
     expect(await open("made-up")).toMatchObject({
       props: { data: { status: "learning", entries: { length: 50 } } },
     });
+  });
+
+  it("shows a finished exam's result to its owner only", async () => {
+    const [owner, other] = [await signUp(), await signUp()];
+    const { id } = (await start(owner.cookie)).body;
+    await session(owner.cookie, id).submit();
+    const open = (cookie: string | undefined, attemptId: string) =>
+      resultsPage({ ...visit({ cookie }), params: { id: attemptId } });
+
+    expect(await open(owner.cookie, id)).toMatchObject({
+      props: { data: { id, score: 0, unansweredCount: 50, questions: { length: 50 } } },
+    });
+    expect(await open(other.cookie, id)).toEqual({ notFound: true });
+    expect(await open(owner.cookie, "made-up")).toEqual({ notFound: true });
+  });
+
+  it("closes the result of a running exam and of any earlier one", async () => {
+    const { cookie } = await signUpPro();
+    const first = (await start(cookie)).body;
+    const open = (id: string) => resultsPage({ ...visit({ cookie }), params: { id } });
+    const closed = { props: { data: null, user: expect.any(Object) } };
+    expect(await open(first.id)).toEqual(closed);
+
+    await session(cookie, first.id).submit();
+    expect(await open(first.id)).toMatchObject({ props: { data: { id: first.id } } });
+
+    await start(cookie);
+    expect(await open(first.id)).toEqual(closed);
   });
 
   it.each([

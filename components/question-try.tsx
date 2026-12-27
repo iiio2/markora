@@ -94,6 +94,7 @@ export const QuestionTry = <Reply extends Feedback>({
       {error && <Notice kind="error">{error.message}</Notice>}
       <div className="flex flex-wrap gap-3">
         <Button
+          className="flex-1 sm:flex-none"
           pending={pending}
           onClick={() => (selected ? run(selected) : setNothingChosen(true))}
         >

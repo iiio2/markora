@@ -33,32 +33,34 @@ export default function PricingPage({
       <div className="mx-auto flex max-w-2xl flex-col gap-8">
         <h1 className="text-3xl font-bold">Compare Free and Pro</h1>
 
-        <table className="w-full rounded-lg border border-line bg-paper text-left text-lg">
-          <thead>
-            <tr className="border-b-2 border-brand">
-              <th scope="col" className="p-3">
-                Feature
-              </th>
-              <th scope="col" className="p-3">
-                Free
-              </th>
-              <th scope="col" className="bg-tint p-3">
-                Pro
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.feature} className="border-line not-first:border-t">
-                <th scope="row" className="p-3 font-medium">
-                  {row.feature}
+        <div className="overflow-hidden rounded-lg border border-line bg-paper">
+          <table className="w-full text-left text-lg">
+            <thead>
+              <tr className="bg-ink text-paper">
+                <th scope="col" className="px-3 py-2.5">
+                  Feature
                 </th>
-                <td className="p-3 text-muted">{row.free}</td>
-                <td className="bg-tint p-3 font-semibold">{row.pro}</td>
+                <th scope="col" className="px-3 py-2.5">
+                  Free
+                </th>
+                <th scope="col" className="bg-edge px-3 py-2.5 whitespace-nowrap text-ink">
+                  Pro
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.feature} className="border-line not-first:border-t">
+                  <th scope="row" className="px-3 py-2.5 leading-snug font-medium">
+                    {row.feature}
+                  </th>
+                  <td className="px-3 py-2.5 whitespace-nowrap text-muted">{row.free}</td>
+                  <td className="bg-tint px-3 py-2.5 whitespace-nowrap font-semibold">{row.pro}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         {/* Always on the page, so focus has somewhere to go once the checkout button is gone. */}
         <section ref={planRef} tabIndex={-1} className="flex flex-col gap-3 outline-none">

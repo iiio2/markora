@@ -32,14 +32,14 @@ const FieldFrame = ({
       )}
       {children({
         id,
-        className: `min-h-12 w-full rounded-md border bg-paper px-3 text-lg ${
-          error ? "border-2 border-danger" : "border-outline"
+        className: `min-h-12 w-full rounded-md border bg-paper px-3 text-lg transition-colors ${
+          error ? "border-2 border-danger" : "border-outline hover:border-ink"
         }`,
         "aria-invalid": error ? true : undefined,
         "aria-describedby": describedBy || undefined,
       })}
       {error && (
-        <p id={`${id}-error`} className="flex gap-1.5 font-medium text-danger">
+        <p id={`${id}-error`} className="flex gap-1.5 font-medium text-danger [&>svg]:size-5">
           <AlertIcon />
           {error}
         </p>

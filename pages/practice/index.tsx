@@ -3,10 +3,12 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/button";
 import { ClosedDuringExam } from "@/components/closed-during-exam";
 import { EmptyState } from "@/components/empty-state";
+import { ChevronIcon } from "@/components/icons";
 import { AppLayout } from "@/components/layout";
 import { PageHead } from "@/components/page-head";
 import { PracticeLeft } from "@/components/practice-left";
 import { ProPrompt } from "@/components/pro-prompt";
+import { RouteLine, Stop } from "@/components/route-line";
 import { plural } from "@/lib/format";
 import { languageOf } from "@/lib/language";
 import { studyPage } from "@/lib/server/page";
@@ -67,17 +69,22 @@ export default function PracticePage({
             Practise all subjects
           </ButtonLink>
           <h2 className="mt-8 mb-3 text-2xl font-bold">Choose a subject or topic</h2>
-          <ul className="border-t border-line">
+          <RouteLine>
             {subjects.map((subject) => (
-              <li key={subject.id} className="border-b border-line">
-                <details>
-                  <summary className="min-h-14 cursor-pointer px-1 py-4 text-lg font-semibold hover:bg-tint">
-                    <span lang={languageOf(subject.name)}>{subject.name}</span>
+              <Stop key={subject.id}>
+                <details className="group">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-start gap-3 rounded-md py-2 text-lg leading-7 font-bold hover:text-brand [&::-webkit-details-marker]:hidden">
+                    <span lang={languageOf(subject.name)} className="min-w-0 flex-1 break-words">
+                      {subject.name}
+                    </span>
+                    <span className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none">
+                      <ChevronIcon />
+                    </span>
                   </summary>
-                  <ul className="pb-3">
+                  <ul className="-ml-3 pb-2">
                     <TopicLink
                       href={`/practice/questions?subjectId=${subject.id}`}
-                      name={`All of ${subject.name}`}
+                      name="All topics"
                       count={subject.questionCount}
                     />
                     {subject.topics.map((topic) => (
@@ -90,9 +97,9 @@ export default function PracticePage({
                     ))}
                   </ul>
                 </details>
-              </li>
+              </Stop>
             ))}
-          </ul>
+          </RouteLine>
         </>
       )}
     </AppLayout>

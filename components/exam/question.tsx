@@ -33,17 +33,22 @@ export const Question = ({
       onSelect={(key) => onChange({ selectedAnswer: key })}
     />
 
-    <div className="flex flex-wrap gap-3">
+    {/* Two fixed columns, so nothing moves when "Clear answer" appears. */}
+    <div className="grid grid-cols-[auto_1fr] gap-2 sm:flex sm:gap-3">
       <Button
         variant="secondary"
-        className={markedForReview ? "border-review text-review" : ""}
+        className={`gap-1.5! px-2! whitespace-nowrap max-[22.4rem]:text-base! sm:px-5! [&>svg]:size-5 ${markedForReview ? "border-review text-review [&>svg]:fill-current" : ""}`}
         onClick={() => onChange({ markedForReview: !markedForReview })}
       >
         <FlagIcon />
-        {markedForReview ? "Remove review mark" : "Mark for review"}
+        {markedForReview ? "Remove mark" : "Mark for review"}
       </Button>
       {selectedAnswer && (
-        <Button variant="secondary" onClick={() => onChange({ selectedAnswer: null })}>
+        <Button
+          variant="secondary"
+          className="px-2! whitespace-nowrap max-[22.4rem]:text-base! sm:px-5!"
+          onClick={() => onChange({ selectedAnswer: null })}
+        >
           Clear answer
         </Button>
       )}

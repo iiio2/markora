@@ -1,14 +1,18 @@
 import type { AppProps } from "next/app";
-import { Anek_Bangla } from "next/font/google";
+import { Noto_Sans_Bengali } from "next/font/google";
 import { RouteProgress } from "@/components/route-progress";
 import "@/styles/globals.css";
 
 // One family for both scripts, so Bangla and English match in weight and size.
-const anek = Anek_Bangla({ subsets: ["bengali", "latin"], variable: "--font-anek" });
+const noto = Noto_Sans_Bengali({
+  subsets: ["bengali", "latin"],
+  axes: ["wdth"],
+  variable: "--font-noto",
+});
 
 export default function App({ Component, pageProps }: AppProps) {
   return (
-    <div className={`${anek.variable} font-sans`}>
+    <div className={`${noto.variable} font-sans`}>
       <RouteProgress />
       <Component {...pageProps} />
     </div>

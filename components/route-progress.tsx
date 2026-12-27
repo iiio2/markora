@@ -23,7 +23,7 @@ export const RouteProgress = () => {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-x-0 top-0 z-50 h-1 origin-left animate-route-progress bg-brand motion-reduce:animate-none"
+      className="fixed inset-x-0 top-0 z-50 h-1 origin-left animate-route-progress bg-edge motion-reduce:animate-none"
     />
   );
 };

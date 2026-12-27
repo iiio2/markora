@@ -4,6 +4,8 @@ export const HOME_PATH = "/dashboard";
 
 export const examPath = (attemptId: string) => `/exam/${attemptId}`;
 
+export const resultPath = (attemptId: string) => `/results/${attemptId}`;
+
 const BASE = "http://internal";
 
 /** Where to go after login. Anything that leads off this site is replaced by the dashboard. */

@@ -9,7 +9,7 @@ import { clearExamStorage } from "@/components/exam/storage";
 import { PublicLayout } from "@/components/layout";
 import { PageHead } from "@/components/page-head";
 import { RequestError } from "@/lib/api-client";
-import { goToLogin, HOME_PATH } from "@/lib/paths";
+import { goToLogin, HOME_PATH, resultPath } from "@/lib/paths";
 import { userPage } from "@/lib/server/page";
 
 /** The questions are fetched by the browser, which also measures how far its clock is off. */
@@ -33,7 +33,7 @@ const Exam = ({ id, onRetry }: { id: string; onRetry: () => void }) => {
 
   const leave = () => {
     clearExamStorage();
-    void router.replace(HOME_PATH);
+    void router.replace(resultPath(id));
   };
 
   const showExam = useEffectEvent((running: RunningExam | null) =>

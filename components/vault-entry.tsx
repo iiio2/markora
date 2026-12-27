@@ -8,15 +8,50 @@ import type { listVault, retryVaultEntry } from "@/lib/server/vault";
 import { Button } from "./button";
 import { MarkedOptions } from "./choices";
 import { ExplainSimply } from "./explain-simply";
+import { CheckIcon } from "./icons";
 import { Explanation, QuestionTry } from "./question-try";
 
 type Entry = Serialized<Awaited<ReturnType<typeof listVault>>>["entries"][number];
 type Retried = Awaited<ReturnType<typeof retryVaultEntry>>;
 
-const describeProgress = ({ reason, correctStreak, masteredAt }: Entry, masteryStreak: number) => {
-  if (masteredAt) return "Mastered";
-  const cause = reason === "incorrect" ? "Answered wrongly" : "Skipped";
-  return `${cause}, ${correctStreak} of ${masteryStreak} correct retries`;
+/** More than this many bubbles would not fit beside the text on a phone. */
+const MAX_BUBBLES = 5;
+
+const Progress = ({
+  entry: { reason, correctStreak, masteredAt },
+  masteryStreak,
+}: {
+  entry: Entry;
+  masteryStreak: number;
+}) => {
+  if (masteredAt) {
+    return (
+      <p className="flex items-center gap-1.5 font-semibold text-success [&>svg]:size-5">
+        <CheckIcon />
+        Mastered
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-2 font-semibold">
+      <p>{reason === "incorrect" ? "Answered wrongly" : "Skipped"}</p>
+      <p className="flex items-center gap-1.5 tabular-nums">
+        {masteryStreak <= MAX_BUBBLES && (
+          <span aria-hidden="true" className="flex gap-1">
+            {Array.from({ length: masteryStreak }, (_, index) => (
+              <span
+                key={index}
+                className={`size-4 rounded-full border-2 ${
+                  index < correctStreak ? "border-ink bg-ink" : "border-outline"
+                }`}
+              />
+            ))}
+          </span>
+        )}
+        {correctStreak} of {masteryStreak} correct
+      </p>
+    </div>
+  );
 };
 
 const describeRetry = ({ isCorrect, mastered, correctStreak, masteryStreak }: Retried) => {
@@ -53,7 +88,9 @@ export const VaultEntry = ({
         {", "}
         <span lang={languageOf(entry.topic)}>{entry.topic}</span>
       </p>
-      <p className="mb-3 font-semibold">{describeProgress(entry, masteryStreak)}</p>
+      <div className="mb-3">
+        <Progress entry={entry} masteryStreak={masteryStreak} />
+      </div>
 
       {view === "retry" ? (
         <QuestionTry

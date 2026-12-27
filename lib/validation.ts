@@ -45,6 +45,9 @@ const optionSchema = z.enum(["A", "B", "C", "D"]);
 
 export const startAttemptSchema = z.strictObject({ mode: z.enum(["full_mock", "quick_commute"]) });
 
+/** An attempt's id in a page's path. */
+export const attemptPathSchema = z.object({ id: z.uuid() });
+
 /** A null answer clears the choice. Fields left out stay as they are. */
 export const saveAnswerSchema = z
   .strictObject({

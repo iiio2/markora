@@ -2,6 +2,7 @@ import { formatNumber, plural } from "@/lib/format";
 import { languageOf } from "@/lib/language";
 import type { createStudyPlan } from "@/lib/server/ai/study-plan";
 import { AiSource } from "./ai-source";
+import { RouteLine, Stop } from "./route-line";
 import { useFocusOnMount } from "./use-focus";
 
 export type Plan = Awaited<ReturnType<typeof createStudyPlan>>;
@@ -56,22 +57,24 @@ export const StudyPlan = ({ plan }: { plan: Plan }) => {
 
       <section>
         <h2 className="text-2xl font-bold">What to study</h2>
-        <ol className="mt-3 flex flex-col gap-4">
+        <div className="mt-3">
+          <RouteLine>
           {plan.days.map(({ day, focus, tasks }) => (
-            <li key={day} className="rounded-lg border border-line bg-paper p-4">
-              <h3 className="text-lg font-bold">
+            <Stop key={day}>
+              <h3 className="py-2 text-lg leading-7 font-bold">
                 Day {day}: <span lang={languageOf(focus)}>{focus}</span>
               </h3>
-              <ul lang={plan.language} className="mt-2 flex list-disc flex-col gap-1 pl-5 text-lg">
+              <ul lang={plan.language} className="mb-3 flex list-disc flex-col gap-1 pl-5 text-lg">
                 {tasks.map((task) => (
                   <li key={task} className="break-words">
                     {task}
                   </li>
                 ))}
               </ul>
-            </li>
+            </Stop>
           ))}
-        </ol>
+          </RouteLine>
+        </div>
       </section>
     </div>
   );

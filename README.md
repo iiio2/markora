@@ -76,6 +76,8 @@ The brief left these open, so we chose defaults. They are stored in the database
 
 The server keeps the time and does the scoring. If the tab is closed, the exam is scored from its saved answers once time runs out and the user returns. While an exam is running, practice, the Mistake Vault and past results are closed, because they show correct answers.
 
+A finished exam opens its results page: the score and whether it passed, then the subjects and topics ordered by marks lost, then every question with its answer and explanation. Past results are linked from the home page.
+
 Wrong and skipped exam questions, and wrong practice answers, go into the Mistake Vault. Everyone can review it, and Pro users can retry.
 
 **Checkout is simulated.** It takes no payment and asks for no card details. To get Pro access, log in and check out.
@@ -84,22 +86,18 @@ Wrong and skipped exam questions, and wrong practice answers, go into the Mistak
 
 Pro users get two AI features:
 
-- **Explain Simply with AI** explains a question they answered incorrectly, in the question's language. It appears after a wrong practice answer and in the Mistake Vault.
+- **Explain Simply with AI** explains a question they answered incorrectly, in the question's language. It appears after a wrong practice answer, in the Mistake Vault and in the question review of a past exam.
 - **Study plan** analyses their last 10 exams and suggests what to study, in Bangla or English.
 
 With `OPENAI_API_KEY` set, replies come from GPT-6.1 Terra. Without a key, or if OpenAI fails or takes longer than 40 seconds, the app builds the reply from the stored explanation and the user's own scores. The page labels each reply "Written by AI" or "Not written by AI".
 
-OpenAI receives only question content and score totals, never names or emails, and is told not to store the replies. Its explanations are saved, so each question is paid for once even if several users ask at the same time, and are cleared when an admin edits the question. The API can also explain a mistake from a past exam, using the question as it was in that exam.
+OpenAI receives only question content and score totals, never names or emails, and is told not to store the replies. Its explanations are saved, so each question is paid for once even if several users ask at the same time, and are cleared when an admin edits the question. A mistake from a past exam is explained using the question as it was in that exam.
 
 ## Admin
 
 The admin area is at `/admin`. Admins can manage questions, subjects and topics, change exam rules and plan limits, and view users, subscriptions and results.
 
 Changes apply to exams started afterwards. Running and finished exams keep the questions and rules they started with. Deleting a question only hides it, because past results still use it, and it can be restored.
-
-## Not built yet
-
-There is no page for a finished exam's subject breakdown and question review. The API returns both, the home page lists recent scores, and wrong and skipped questions can be reviewed in the Mistake Vault.
 
 ## Deployment
 

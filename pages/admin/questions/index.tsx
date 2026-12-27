@@ -52,7 +52,7 @@ export default function AdminQuestionsPage({
           ))}
         </SelectField>
         <SelectField label="Status" name="isActive" defaultValue={filter.isActive?.toString()}>
-          <option value="">Active and deleted</option>
+          <option value="">All statuses</option>
           <option value="true">Active</option>
           <option value="false">Deleted</option>
         </SelectField>

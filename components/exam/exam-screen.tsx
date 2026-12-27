@@ -25,18 +25,25 @@ export const ExamScreen = ({ exam, onEnded }: { exam: RunningExam; onEnded: () =
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-10 border-b border-line bg-paper">
+      <header className="sticky top-0 z-10 bg-ink text-paper">
         <div className="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-3 px-4">
           <Countdown deadline={state.deadline} onExpire={checkTime} />
           <h1 className="sr-only sm:not-sr-only sm:text-lg sm:font-semibold">
             {EXAM_NAMES[exam.mode]}
           </h1>
           <div className="flex items-center gap-3">
-            <span className="text-muted">{SAVE_LABELS[saveStatus]}</span>
+            <span className="text-paper/85">{SAVE_LABELS[saveStatus]}</span>
             <Button variant="secondary" onClick={() => setOpenDialog("submit")}>
               Submit
             </Button>
           </div>
+        </div>
+        {/* The platform edge fills up as questions are answered. The count is in the bar below. */}
+        <div aria-hidden="true" className="h-2 bg-paper/20">
+          <div
+            className="h-full bg-edge transition-[width] motion-reduce:transition-none"
+            style={{ width: `${(answered / total) * 100}%` }}
+          />
         </div>
       </header>
 
@@ -57,7 +64,11 @@ export const ExamScreen = ({ exam, onEnded }: { exam: RunningExam; onEnded: () =
             onChange={change}
           />
         </div>
-        <aside aria-label="All questions" className="hidden lg:block">
+        {/* Scrolls on its own, so a long exam never pushes the question off the screen. */}
+        <aside
+          aria-label="All questions"
+          className="sticky top-24 hidden max-h-[calc(100dvh-12rem)] self-start overflow-y-auto rounded-lg border border-line bg-paper p-4 lg:block"
+        >
           <Palette answers={answers} current={position} onSelect={goTo} />
         </aside>
       </main>

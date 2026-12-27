@@ -1,26 +1,39 @@
 @import "tailwindcss";
 
-/* Modelled on the OMR answer sheet used in BCS exams: pink sheet lines, black ink marks. */
+/* Modelled on metro station signs: navy boards, a yellow platform edge and one blue line. */
 @theme {
   /* Page background */
-  --color-desk: #fdf7fa;
+  --color-desk: #ffffff;
   /* Cards and form fields */
   --color-paper: #ffffff;
   /* Highlighted areas */
-  --color-tint: #fae9f1;
+  --color-tint: #eaf0fd;
   /* Decorative dividers. Too faint for control borders; use outline there. */
-  --color-line: #ecc8da;
+  --color-line: #cfd6de;
   /* Borders of controls, at least 3:1 against every background */
-  --color-outline: #a3738b;
-  --color-ink: #1f1a21;
-  --color-muted: #655a66;
-  --color-brand: #b01c69;
-  --color-danger: #b42318;
+  --color-outline: #6b7a89;
+  /* Text, sign boards and primary buttons */
+  --color-ink: #0d1b2a;
+  --color-muted: #45525f;
+  /* The metro line, and links */
+  --color-brand: #1357e0;
+  /* The platform edge: what is current or chosen. Always under ink, never as text on white. */
+  --color-edge: #ffd21f;
+  --color-danger: #c1271b;
   --color-success: #17693f;
   /* Questions marked for review */
   --color-review: #8a5300;
 
   --animate-route-progress: route-progress 8s 150ms cubic-bezier(0.1, 0.8, 0.2, 1) both;
+
+  /* An answer being chosen */
+  --animate-choose: choose 450ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+  @keyframes choose {
+    from {
+      transform: scale(0);
+    }
+  }
 
   @keyframes route-progress {
     from {
@@ -33,7 +46,7 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-anek);
+  --font-sans: var(--font-noto);
 }
 
 @layer base {
@@ -45,23 +58,49 @@
   body {
     background: var(--color-desk);
     color: var(--color-ink);
-    /* The font's own spaces are narrow enough to make short words run together. */
-    word-spacing: 0.08em;
+    /* Slightly condensed, like sign lettering, so more fits on a phone. */
+    font-stretch: 92%;
     /* Names and questions can contain a word wider than a phone. */
     overflow-wrap: break-word;
   }
 
-  /* Browsers reset this on controls. */
+  ::selection {
+    background: var(--color-edge);
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  h1,
+  h2 {
+    font-stretch: 82%;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+  }
+
+  /* Browsers reset the width on controls. */
   button,
   input,
   select,
   textarea {
-    word-spacing: inherit;
+    font-stretch: inherit;
+    caret-color: var(--color-brand);
   }
 
   :focus-visible {
     outline: 3px solid var(--color-brand);
     outline-offset: 2px;
+  }
+
+  /* Blue is too dark to see on a navy board. */
+  .bg-ink :focus-visible {
+    outline-color: var(--color-edge);
   }
 
   /* Bangla vowel signs sit above and below the line, so they need more room. */

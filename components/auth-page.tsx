@@ -17,7 +17,7 @@ export const AuthPage = ({
 }) => (
   <PublicLayout>
     <PageHead title={title} />
-    <div className="mx-auto max-w-md">
+    <div className="mx-auto max-w-md sm:rounded-lg sm:border sm:border-line sm:bg-paper sm:p-8">
       <h1 className="mb-6 text-3xl font-bold">{title}</h1>
       {children}
       <p className="mt-6 flex flex-wrap items-center gap-x-2 text-lg">
