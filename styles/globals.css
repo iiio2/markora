@@ -1,26 +1,59 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Modelled on the OMR answer sheet used in BCS exams: pink sheet lines, black ink marks. */
+@theme {
+  /* Page background */
+  --color-desk: #fdf7fa;
+  /* Cards and form fields */
+  --color-paper: #ffffff;
+  /* Highlighted areas */
+  --color-tint: #fae9f1;
+  /* Decorative dividers. Too faint for control borders; use outline there. */
+  --color-line: #ecc8da;
+  /* Borders of controls, at least 3:1 against every background */
+  --color-outline: #a3738b;
+  --color-ink: #1f1a21;
+  --color-muted: #655a66;
+  --color-brand: #b01c69;
+  --color-danger: #b42318;
+  --color-success: #17693f;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --animate-route-progress: route-progress 8s 150ms cubic-bezier(0.1, 0.8, 0.2, 1) both;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  @keyframes route-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(0.95);
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --font-sans: var(--font-anek);
+}
+
+@layer base {
+  html {
+    /* Keeps focused fields clear of the navigation bar at the bottom. */
+    scroll-padding-block: 5rem;
+  }
+
+  body {
+    background: var(--color-desk);
+    color: var(--color-ink);
+    /* The font's own spaces are narrow enough to make short words run together. */
+    word-spacing: 0.08em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  /* Bangla vowel signs sit above and below the line, so they need more room. */
+  :lang(bn) {
+    line-height: 1.7;
+  }
 }

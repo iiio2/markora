@@ -11,7 +11,12 @@ export const emailSchema = z
   .pipe(z.email("Enter a valid email address"));
 
 const nameSchema = z.string().trim().min(1, "Enter your name").max(100);
-const targetBcsBatchSchema = z.number().int().min(1).max(999).nullable();
+const BCS_BATCH_HINT = "Enter a BCS number, such as 50";
+const targetBcsBatchSchema = z
+  .int(BCS_BATCH_HINT)
+  .min(1, BCS_BATCH_HINT)
+  .max(999, BCS_BATCH_HINT)
+  .nullable();
 
 export const registerSchema = z.strictObject({
   name: nameSchema,

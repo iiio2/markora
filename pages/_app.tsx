@@ -1,22 +1,15 @@
 import type { AppProps } from "next/app";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Anek_Bangla } from "next/font/google";
+import { RouteProgress } from "@/components/route-progress";
 import "@/styles/globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+// One family for both scripts, so Bangla and English match in weight and size.
+const anek = Anek_Bangla({ subsets: ["bengali", "latin"], variable: "--font-anek" });
 
 export default function App({ Component, pageProps }: AppProps) {
   return (
-    <div
-      className={`${geistSans.variable} ${geistMono.variable} flex min-h-full flex-1 flex-col`}
-    >
+    <div className={`${anek.variable} font-sans`}>
+      <RouteProgress />
       <Component {...pageProps} />
     </div>
   );

@@ -378,30 +378,39 @@ export const listAttempts = async (userId: string) => {
 };
 
 /** Each mode as it would run now, including the real question count when the pool is small. */
-export const listExams = async (user: SessionUser) => {
-  const [active, settings, [pool], freeRunsLeft] = await Promise.all([
-    getActiveAttempt(user.id),
+export const listExamFormats = async () => {
+  const [settings, [pool]] = await Promise.all([
     listExamSettings(db),
     db.select({ size: count() }).from(questions).where(eq(questions.isActive, true)),
+  ]);
+  return settings.map((exam) => {
+    const questionCount = Math.min(exam.questionCount, pool.size);
+    return {
+      mode: exam.mode,
+      questionCount,
+      durationMinutes: exam.durationMinutes,
+      marksCorrect: Number(exam.marksCorrect),
+      marksIncorrect: Number(exam.marksIncorrect),
+      passPercentage: Number(exam.passPercentage),
+      totalMarks: (questionCount * Math.round(Number(exam.marksCorrect) * 100)) / 100,
+    };
+  });
+};
+
+/** The exam formats, with what this user may start. */
+export const listExams = async (user: SessionUser) => {
+  const [active, formats, freeRunsLeft] = await Promise.all([
+    getActiveAttempt(user.id),
+    listExamFormats(),
     user.plan === "pro" ? null : quickRunsLeft(db, user.id),
   ]);
   return {
     active,
-    exams: settings.map((exam) => {
-      const questionCount = Math.min(exam.questionCount, pool.size);
-      const needsPro = exam.mode === "full_mock" && user.plan !== "pro";
-      return {
-        mode: exam.mode,
-        questionCount,
-        durationMinutes: exam.durationMinutes,
-        marksCorrect: Number(exam.marksCorrect),
-        marksIncorrect: Number(exam.marksIncorrect),
-        passPercentage: Number(exam.passPercentage),
-        totalMarks: (questionCount * Math.round(Number(exam.marksCorrect) * 100)) / 100,
-        needsPro,
-        /** Null means unlimited. */
-        runsLeftToday: exam.mode === "quick_commute" ? freeRunsLeft : null,
-      };
-    }),
+    exams: formats.map((exam) => ({
+      ...exam,
+      needsPro: exam.mode === "full_mock" && user.plan !== "pro",
+      /** Null means unlimited. */
+      runsLeftToday: exam.mode === "quick_commute" ? freeRunsLeft : null,
+    })),
   };
 };

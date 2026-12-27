@@ -5,6 +5,7 @@ type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 /** Lets the client react to a specific failure without matching on message text. */
 export type ApiErrorCode =
+  | "login_required"
   | "pro_required"
   | "daily_limit"
   | "exam_in_progress"

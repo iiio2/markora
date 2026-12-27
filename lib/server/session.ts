@@ -82,7 +82,7 @@ export type SessionUser = NonNullable<Awaited<ReturnType<typeof getSessionUser>>
 
 export const requireUser = async (req: RequestWithCookies) => {
   const user = await getSessionUser(req);
-  if (!user) throw new ApiError(401, "Please log in to continue");
+  if (!user) throw new ApiError(401, "Please log in to continue", { code: "login_required" });
   return user;
 };
 
