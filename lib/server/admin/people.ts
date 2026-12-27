@@ -86,13 +86,13 @@ export const listResults = async ({
   userId,
   mode,
 }: z.output<typeof attemptFilterSchema>) => {
-  // Exams whose tab was closed would otherwise be missing until their owner returned.
-  await finaliseExpiredAttempts();
-  const where = and(
-    eq(attempts.status, "submitted"),
+  const filter = and(
     userId === undefined ? undefined : eq(attempts.userId, userId),
     mode === undefined ? undefined : eq(attempts.mode, mode),
   );
+  // Exams whose tab was closed would otherwise be missing until their owner returned.
+  const unscored = await finaliseExpiredAttempts(filter);
+  const where = and(eq(attempts.status, "submitted"), filter);
   const [rows, [{ total }]] = await Promise.all([
     db
       .select({ attempt: attempts, name: users.name, email: users.email })
@@ -110,5 +110,6 @@ export const listResults = async ({
     name,
     email,
   }));
-  return toPage(items, total, page);
+  /** Expired exams that are missing from this list. Loading it again scores more of them. */
+  return { ...toPage(items, total, page), unscored };
 };

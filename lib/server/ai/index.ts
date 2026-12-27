@@ -10,6 +10,13 @@ const reasonFor = (error: unknown) => {
   return "status" in error && error.status ? `${error.name} (${error.status})` : error.message;
 };
 
+export const isAiEnabled = () => Boolean(process.env.OPENAI_API_KEY);
+
+export const askFallback = async <T>(ask: (provider: AiProvider) => Promise<T>) => ({
+  reply: await ask(fallbackProvider),
+  source: "fallback" as ReplySource,
+});
+
 /** Asks OpenAI when a key is set, and otherwise or on any failure uses the fallback. */
 export const askAi = async <T>(ask: (provider: AiProvider) => Promise<T>) => {
   const apiKey = process.env.OPENAI_API_KEY;
@@ -21,5 +28,5 @@ export const askAi = async <T>(ask: (provider: AiProvider) => Promise<T>) => {
       console.error("AI request failed, using the fallback:", reasonFor(error));
     }
   }
-  return { reply: await ask(fallbackProvider), source: "fallback" as ReplySource };
+  return askFallback(ask);
 };

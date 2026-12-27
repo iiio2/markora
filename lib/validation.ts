@@ -59,8 +59,12 @@ export const practiceFilterSchema = z.object({
   topicId: z.coerce.number().pipe(rowId).optional(),
 });
 
+/** The version sent with the question, so an edit in between is noticed. */
+const versionSchema = z.iso.datetime();
+
 export const practiceAnswerSchema = z.strictObject({
   questionId: rowId,
+  version: versionSchema,
   selectedAnswer: optionSchema,
 });
 
@@ -69,6 +73,7 @@ export const vaultFilterSchema = z.object({
 });
 
 export const vaultRetrySchema = z.strictObject({
+  version: versionSchema,
   selectedAnswer: optionSchema,
   /** The streak the user saw, so a double tap cannot count as two correct retries. */
   correctStreak: z.number().int().min(0),
@@ -76,6 +81,7 @@ export const vaultRetrySchema = z.strictObject({
 
 export const checkoutSchema = z.strictObject({ plan: z.literal("pro") });
 
-export const explainSchema = z.strictObject({ questionId: rowId });
+/** `attemptId` asks about the question as it was in that exam. */
+export const explainSchema = z.strictObject({ questionId: rowId, attemptId: z.uuid().optional() });
 
 export const studyPlanSchema = z.strictObject({ language: z.enum(["bn", "en"]) });

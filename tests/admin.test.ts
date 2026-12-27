@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { NextApiHandler } from "next";
 import { beforeAll, describe, expect, it } from "vitest";
-import { aiExplanations, attempts, questions } from "@/db/schema";
+import { aiExplanations, attempts, questions, users } from "@/db/schema";
 import { seedContent } from "@/db/seed-database";
 import { db } from "@/lib/server/db";
 import attemptRoute from "@/pages/api/admin/attempts/[id]";
@@ -17,7 +17,7 @@ import topicsRoute from "@/pages/api/admin/topics";
 import usersRoute from "@/pages/api/admin/users";
 import practiceRoute from "@/pages/api/practice";
 import { callApi } from "./call-api";
-import { expire, session, start, storedQuestions } from "./exam-session";
+import { expire, session, start, storedQuestions, versionOf } from "./exam-session";
 import { signUp, signUpAdmin, signUpPro } from "./sign-up";
 
 let admin: string | undefined;
@@ -79,7 +79,7 @@ describe("questions", () => {
     expect((await send(questionRoute, "DELETE", undefined, id)).status).toBe(200);
     expect((await send(questionRoute, "GET", undefined, id)).body.question.isActive).toBe(false);
     const { cookie } = await signUp();
-    const answer = { questionId: id, selectedAnswer: "A" };
+    const answer = { questionId: id, version: await versionOf(id), selectedAnswer: "A" };
     expect((await callApi(practiceRoute, { method: "POST", cookie, body: answer })).status).toBe(404);
 
     const restored = await send(questionRoute, "PATCH", { isActive: true }, id);
@@ -105,7 +105,13 @@ describe("questions", () => {
 
   it("clears cached AI explanations when a question is edited", async () => {
     const [{ id }] = await db.select().from(questions).limit(1);
-    await db.insert(aiExplanations).values({ questionId: id, language: "bn", content: "old" });
+    await db.insert(aiExplanations).values({
+      questionId: id,
+      language: "bn",
+      contentHash: "old",
+      content: "old",
+      claimExpiresAt: new Date(),
+    });
     await send(questionRoute, "PATCH", { explanation: "Updated" }, id);
     const cached = await db.select().from(aiExplanations).where(eq(aiExplanations.questionId, id));
     expect(cached).toEqual([]);
@@ -254,5 +260,47 @@ describe("users, subscriptions and results", () => {
     expect(detail.body).toMatchObject({ userId: user.id, score: 1, correctCount: 1 });
     expect(detail.body.questions).toHaveLength(50);
     expect((await list(attemptsRoute, { mode: "full_mock" })).body.total).toBe(0);
+  });
+
+  it("leaves out no expired exam, however many are waiting to be scored", async () => {
+    const waiting = 45;
+    const owners = await db
+      .insert(users)
+      .values(
+        Array.from({ length: waiting }, (_, i) => ({
+          name: "Away",
+          email: `away-${i}@example.com`,
+          passwordHash: "x",
+        })),
+      )
+      .returning({ id: users.id });
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+    await db.insert(attempts).values(
+      owners.map(({ id }, i) => ({
+        userId: id,
+        mode: "full_mock" as const,
+        questionCount: 100,
+        durationMinutes: 60,
+        marksCorrect: "1",
+        marksIncorrect: "-0.5",
+        passPercentage: "40",
+        totalMarks: "100",
+        startedAt: minutesAgo(200 - i),
+        expiresAt: minutesAgo(140 - i),
+      })),
+    );
+    const newest = owners.at(-1)!.id;
+    expect((await list(attemptsRoute, { userId: newest })).body).toMatchObject({
+      total: 1,
+      unscored: 0,
+    });
+    // Only the exams that match the filter are scored.
+    const ids = owners.map(({ id }) => id);
+    const unscored = and(inArray(attempts.userId, ids), eq(attempts.status, "in_progress"));
+    expect(await db.$count(attempts, unscored)).toBe(waiting - 1);
+    expect((await list(attemptsRoute, { mode: "full_mock" })).body).toMatchObject({
+      total: waiting,
+      unscored: 0,
+    });
   });
 });

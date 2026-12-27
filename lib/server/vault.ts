@@ -4,8 +4,9 @@ import { questions, subjects, topics, vaultEntries } from "@/db/schema";
 import type { vaultFilterSchema, vaultRetrySchema } from "@/lib/validation";
 import { ApiError } from "./api";
 import { type Database, db } from "./db";
-import { toQuestionView } from "./question-view";
+import { requireSameVersion, toQuestionView, versionOf } from "./question-view";
 import { getAppSettings } from "./settings";
+import { lockUserOutsideExam } from "./user-lock";
 
 type Mistakes = { incorrect: number[]; skipped: number[] };
 
@@ -66,6 +67,7 @@ export const listVault = async (
     masteryStreak,
     entries: rows.map(({ entry, question, topic, subject }) => ({
       id: entry.id,
+      version: versionOf(question),
       reason: entry.reason,
       correctStreak: entry.correctStreak,
       masteredAt: entry.masteredAt,
@@ -81,9 +83,10 @@ export const listVault = async (
 export const retryVaultEntry = async (
   userId: string,
   entryId: string,
-  { selectedAnswer, correctStreak }: z.output<typeof vaultRetrySchema>,
+  { version, selectedAnswer, correctStreak }: z.output<typeof vaultRetrySchema>,
 ) =>
   db.transaction(async (tx) => {
+    await lockUserOutsideExam(tx, userId);
     const [row] = await tx
       .select({ entry: vaultEntries, question: questions })
       .from(vaultEntries)
@@ -100,6 +103,7 @@ export const retryVaultEntry = async (
     if (row.entry.correctStreak !== correctStreak) {
       throw new ApiError(409, "This retry was already recorded. Refresh to continue.");
     }
+    requireSameVersion(row.question, version);
 
     const { masteryStreak } = await getAppSettings(tx);
     const isCorrect = selectedAnswer === row.question.correctAnswer;
@@ -108,6 +112,8 @@ export const retryVaultEntry = async (
     await tx
       .update(vaultEntries)
       .set({
+        // A skipped question that is now answered wrongly counts as a wrong answer.
+        reason: isCorrect ? row.entry.reason : "incorrect",
         correctStreak: streak,
         masteredAt: mastered ? (row.entry.masteredAt ?? sql`now()`) : null,
         lastRetriedAt: sql`now()`,

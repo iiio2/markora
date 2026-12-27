@@ -5,10 +5,10 @@ import { remainingToday, startOfDhakaDay } from "@/lib/exam/timing";
 import type { practiceAnswerSchema, practiceFilterSchema } from "@/lib/validation";
 import { ApiError } from "./api";
 import { type Database, db } from "./db";
-import { toQuestionView } from "./question-view";
+import { requireSameVersion, toQuestionView, versionOf } from "./question-view";
 import type { SessionUser } from "./session";
 import { getAppSettings } from "./settings";
-import { lockUser } from "./user-lock";
+import { lockUserOutsideExam } from "./user-lock";
 import { addToVault } from "./vault";
 
 /** Practice questions left today. Null means unlimited. */
@@ -53,15 +53,24 @@ export const getPracticeQuestion = async (
     .limit(1);
   if (!row) return { question: null, remaining };
   const { question, topic, subject } = row;
-  return { question: { id: question.id, subject, topic, ...toQuestionView(question) }, remaining };
+  return {
+    question: {
+      id: question.id,
+      version: versionOf(question),
+      subject,
+      topic,
+      ...toQuestionView(question),
+    },
+    remaining,
+  };
 };
 
 export const answerPracticeQuestion = async (
   user: SessionUser,
-  { questionId, selectedAnswer }: z.output<typeof practiceAnswerSchema>,
+  { questionId, version, selectedAnswer }: z.output<typeof practiceAnswerSchema>,
 ) =>
   db.transaction(async (tx) => {
-    await lockUser(tx, user.id);
+    await lockUserOutsideExam(tx, user.id);
     const remaining = await practiceLeft(tx, user);
     if (remaining === 0) {
       throw new ApiError(403, "You have used today's free practice. It resets at midnight.", {
@@ -73,6 +82,7 @@ export const answerPracticeQuestion = async (
       .from(questions)
       .where(and(eq(questions.id, questionId), eq(questions.isActive, true)));
     if (!question) throw new ApiError(404, "Not found");
+    requireSameVersion(question, version);
 
     const isCorrect = selectedAnswer === question.correctAnswer;
     await tx

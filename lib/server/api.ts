@@ -4,7 +4,12 @@ import { z } from "zod";
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 /** Lets the client react to a specific failure without matching on message text. */
-export type ApiErrorCode = "pro_required" | "daily_limit" | "exam_in_progress" | "exam_ended";
+export type ApiErrorCode =
+  | "pro_required"
+  | "daily_limit"
+  | "exam_in_progress"
+  | "exam_ended"
+  | "question_changed";
 
 export type ApiErrorBody = {
   error: string;

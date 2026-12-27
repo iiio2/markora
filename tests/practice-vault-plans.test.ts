@@ -4,6 +4,8 @@ import { practiceAnswers, questions, subscriptions, users, vaultEntries } from "
 import { seedContent } from "@/db/seed-database";
 import type { OptionKey } from "@/lib/exam/scoring";
 import { db } from "@/lib/server/db";
+import { answerPracticeQuestion } from "@/lib/server/practice";
+import { retryVaultEntry } from "@/lib/server/vault";
 import checkoutRoute from "@/pages/api/checkout";
 import me from "@/pages/api/me";
 import plansRoute from "@/pages/api/plans";
@@ -12,7 +14,7 @@ import subjectsRoute from "@/pages/api/subjects";
 import vaultRoute from "@/pages/api/vault";
 import retryRoute from "@/pages/api/vault/[id]/retry";
 import { callApi } from "./call-api";
-import { session, start, storedQuestions, wrongAnswer } from "./exam-session";
+import { session, start, storedQuestions, versionOf, wrongAnswer } from "./exam-session";
 import { signUp, signUpPro } from "./sign-up";
 
 beforeAll(async () => {
@@ -20,8 +22,20 @@ beforeAll(async () => {
 });
 
 const nextQuestion = (cookie?: string, query = {}) => callApi(practiceRoute, { cookie, query });
-const practise = (cookie: string | undefined, questionId: number, selectedAnswer: OptionKey) =>
-  callApi(practiceRoute, { method: "POST", cookie, body: { questionId, selectedAnswer } });
+const practise = async (
+  cookie: string | undefined,
+  questionId: number,
+  selectedAnswer: OptionKey,
+  version?: string,
+) => {
+  const body = { questionId, version: version ?? (await versionOf(questionId)), selectedAnswer };
+  return callApi(practiceRoute, { method: "POST", cookie, body });
+};
+/** An admin edit that makes a different option the correct one. */
+const changeAnswer = async (questionId: number) => {
+  const correctAnswer = wrongAnswer(await correctAnswerOf(questionId));
+  await db.update(questions).set({ correctAnswer }).where(eq(questions.id, questionId));
+};
 const correctAnswerOf = async (id: number) =>
   (await db.select().from(questions).where(eq(questions.id, id)))[0].correctAnswer;
 
@@ -36,11 +50,37 @@ describe("practice", () => {
       "question",
       "subject",
       "topic",
+      "version",
     ]);
     const correct = await correctAnswerOf(body.question.id);
     const answered = await practise(cookie, body.question.id, correct);
     expect(answered.body).toMatchObject({ isCorrect: true, correctAnswer: correct, remaining: 9 });
     expect(answered.body.explanation).toBeTruthy();
+  });
+
+  it("does not grade a question that was edited after it was shown", async () => {
+    const { cookie } = await signUp();
+    const { question } = (await nextQuestion(cookie)).body;
+    const seen = await correctAnswerOf(question.id);
+    await changeAnswer(question.id);
+    expect(await practise(cookie, question.id, seen, question.version)).toMatchObject({
+      status: 409,
+      body: { code: "question_changed" },
+    });
+    expect((await callApi(vaultRoute, { cookie })).body.entries).toEqual([]);
+    expect((await nextQuestion(cookie)).body.remaining).toBe(10);
+  });
+
+  it("reveals nothing if an exam starts just after the route's own check", async () => {
+    const { cookie, user } = await signUp();
+    const version = await versionOf(1);
+    await start(cookie);
+    await expect(
+      answerPracticeQuestion(
+        { ...user, plan: "free", proExpiresAt: null },
+        { questionId: 1, version, selectedAnswer: "A" },
+      ),
+    ).rejects.toMatchObject({ status: 409, details: { code: "exam_in_progress" } });
   });
 
   it("stops free users at 10 a day, even with parallel requests", async () => {
@@ -93,15 +133,15 @@ describe("vault", () => {
     await practise(account.cookie, questionId, wrongAnswer(correct));
     const list = (status = "learning") =>
       callApi(vaultRoute, { cookie: account.cookie, query: { status } });
-    const entryId = (await list()).body.entries[0].id as string;
+    const { id: entryId, version } = (await list()).body.entries[0];
     const retry = (selectedAnswer: OptionKey, correctStreak: number, cookie = account.cookie) =>
       callApi(retryRoute, {
         method: "POST",
         cookie,
         query: { id: entryId },
-        body: { selectedAnswer, correctStreak },
+        body: { version, selectedAnswer, correctStreak },
       });
-    return { ...account, correct, list, retry, entryId };
+    return { ...account, correct, list, retry, entryId, version };
   };
 
   it("masters a question after two correct retries in a row", async () => {
@@ -115,6 +155,25 @@ describe("vault", () => {
     expect((await retry(correct, 1)).body).toMatchObject({ correctStreak: 2, mastered: true });
     expect((await list()).body.entries).toEqual([]);
     expect((await list("mastered")).body.entries).toHaveLength(1);
+  });
+
+  it("does not grade a question that was edited after it was shown", async () => {
+    const { correct, retry, list } = await withMistake(2);
+    await retry(correct, 0);
+    await changeAnswer(2);
+    expect(await retry(correct, 1)).toMatchObject({
+      status: 409,
+      body: { code: "question_changed" },
+    });
+    expect((await list()).body.entries).toMatchObject([{ correctStreak: 1 }]);
+  });
+
+  it("reveals nothing if an exam starts just after the route's own check", async () => {
+    const { cookie, user, entryId, version } = await withMistake();
+    await start(cookie);
+    await expect(
+      retryVaultEntry(user.id, entryId, { version, selectedAnswer: "A", correctStreak: 0 }),
+    ).rejects.toMatchObject({ status: 409, details: { code: "exam_in_progress" } });
   });
 
   it("counts a double tap once", async () => {

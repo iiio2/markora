@@ -1,5 +1,5 @@
 import { asc, eq } from "drizzle-orm";
-import { attemptQuestions, attempts } from "@/db/schema";
+import { attemptQuestions, attempts, questions } from "@/db/schema";
 import type { OptionKey } from "@/lib/exam/scoring";
 import { db } from "@/lib/server/db";
 import attemptRoute from "@/pages/api/attempts/[id]";
@@ -29,6 +29,12 @@ export const storedQuestions = (id: string) =>
     .from(attemptQuestions)
     .where(eq(attemptQuestions.attemptId, id))
     .orderBy(asc(attemptQuestions.position));
+
+/** The version a client gets along with the question. */
+export const versionOf = async (questionId: number) => {
+  const [question] = await db.select().from(questions).where(eq(questions.id, questionId));
+  return question.updatedAt.toISOString();
+};
 
 export const wrongAnswer = (correct: OptionKey): OptionKey => (correct === "A" ? "B" : "A");
 

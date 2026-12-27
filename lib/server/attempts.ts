@@ -10,7 +10,7 @@ import { type Database, db } from "./db";
 import { toQuestionView } from "./question-view";
 import type { SessionUser } from "./session";
 import { type ExamMode, getAppSettings, getExamSettings, listExamSettings } from "./settings";
-import { lockUser } from "./user-lock";
+import { examInProgress, lockUser } from "./user-lock";
 import { addToVault } from "./vault";
 
 type Attempt = typeof attempts.$inferSelect;
@@ -83,17 +83,27 @@ const loadAttempt = async (attemptId: string, where: SQL | undefined) => {
 const getOwnAttempt = (userId: string, attemptId: string) =>
   loadAttempt(attemptId, and(eq(attempts.id, attemptId), eq(attempts.userId, userId)));
 
-const EXPIRED_BATCH = 20;
+const EXPIRED_BATCH = 10;
+const SCORING_BUDGET_MS = 10_000;
 
-/** Scores exams whose owners never came back, a batch at a time to keep the request short. */
-export const finaliseExpiredAttempts = async () => {
-  const expired = await db
-    .select({ id: attempts.id })
-    .from(attempts)
-    .where(and(eq(attempts.status, "in_progress"), isExpired))
-    .orderBy(asc(attempts.expiresAt))
-    .limit(EXPIRED_BATCH);
-  for (const { id } of expired) await finalise(id, { onlyIfExpired: true });
+/**
+ * Scores the matching exams whose owners never came back. Stops after a while to keep the request
+ * short, and returns how many are still waiting.
+ */
+export const finaliseExpiredAttempts = async (filter: SQL | undefined) => {
+  const waiting = and(eq(attempts.status, "in_progress"), isExpired, filter);
+  const deadline = Date.now() + SCORING_BUDGET_MS;
+  while (Date.now() < deadline) {
+    const batch = await db
+      .select({ id: attempts.id })
+      .from(attempts)
+      .where(waiting)
+      .orderBy(asc(attempts.expiresAt))
+      .limit(EXPIRED_BATCH);
+    await Promise.all(batch.map(({ id }) => finalise(id, { onlyIfExpired: true })));
+    if (batch.length < EXPIRED_BATCH) return 0;
+  }
+  return db.$count(attempts, waiting);
 };
 
 export const getActiveAttempt = async (userId: string) => {
@@ -116,9 +126,15 @@ export const getActiveAttempt = async (userId: string) => {
 
 /** Anything that reveals answers is closed during an exam, or it could be used to cheat. */
 export const requireNoActiveAttempt = async (userId: string) => {
-  if (await getActiveAttempt(userId)) {
-    throw new ApiError(409, "Finish your current exam first", { code: "exam_in_progress" });
-  }
+  if (await getActiveAttempt(userId)) throw examInProgress();
+};
+
+/** Checks again once `load` is done, so an exam that started meanwhile still holds answers back. */
+export const outsideExam = async <T>(userId: string, load: () => Promise<T>) => {
+  await requireNoActiveAttempt(userId);
+  const result = await load();
+  await requireNoActiveAttempt(userId);
+  return result;
 };
 
 const countQuickRunsToday = async (tx: Database, userId: string) => {
@@ -343,13 +359,12 @@ export const getResultForAdmin = async (attemptId: string) => {
   return { userId: attempt.userId, ...(await buildResult(attempt)) };
 };
 
-export const getResult = async (userId: string, attemptId: string) => {
-  // Covers this attempt as well as any other. Must come first: it scores an attempt that has just
-  // expired, so the row loaded next is always final.
-  await requireNoActiveAttempt(userId);
-  const { attempt } = await getOwnAttempt(userId, attemptId);
-  return buildResult(attempt);
-};
+/** The exam check covers this attempt too, and scores it if it has just expired. */
+export const getResult = (userId: string, attemptId: string) =>
+  outsideExam(userId, async () => {
+    const { attempt } = await getOwnAttempt(userId, attemptId);
+    return buildResult(attempt);
+  });
 
 export const listAttempts = async (userId: string) => {
   const active = await getActiveAttempt(userId);

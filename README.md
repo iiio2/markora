@@ -69,7 +69,7 @@ Pro users get two AI features:
 
 With `OPENAI_API_KEY` set, replies come from GPT-6.1 Terra. Without a key, or if OpenAI fails or takes longer than 40 seconds, the app builds the reply from the stored explanation and the user's own scores. Each reply says which one it is, through `source: "ai"` or `source: "fallback"`.
 
-OpenAI receives only question content and score totals, never names or emails, and is told not to store the replies. Its explanations are saved, so each question is paid for once, and are cleared when an admin edits the question.
+OpenAI receives only question content and score totals, never names or emails, and is told not to store the replies. Its explanations are saved, so each question is paid for once even if several users ask at the same time, and are cleared when an admin edits the question. Mistakes in a past exam are explained from the question as it was in that exam.
 
 ## Admin
 

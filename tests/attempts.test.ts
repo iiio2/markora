@@ -8,7 +8,7 @@ import examsRoute from "@/pages/api/exams";
 import practiceRoute from "@/pages/api/practice";
 import vaultRoute from "@/pages/api/vault";
 import { callApi } from "./call-api";
-import { expire, session, start, storedQuestions, wrongAnswer } from "./exam-session";
+import { expire, session, start, storedQuestions, versionOf, wrongAnswer } from "./exam-session";
 import { signUp, signUpPro } from "./sign-up";
 
 beforeAll(async () => {
@@ -139,7 +139,7 @@ describe("during an exam", () => {
       await callApi(practiceRoute, {
         cookie,
         method: "POST",
-        body: { questionId: 1, selectedAnswer: "A" },
+        body: { questionId: 1, version: await versionOf(1), selectedAnswer: "A" },
       }),
       await callApi(vaultRoute, { cookie }),
     ];

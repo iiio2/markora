@@ -286,7 +286,10 @@ export const vaultEntries = pgTable(
   (t) => [unique("vault_entries_user_question").on(t.userId, t.questionId)],
 );
 
-/** Cached "Explain Simply" replies. Rows are deleted when the question is edited. */
+/**
+ * Cached "Explain Simply" replies. The hash covers the question, options, answer and explanation, so
+ * old exam results and the current question never share a reply. Deleted when the question is edited.
+ */
 export const aiExplanations = pgTable(
   "ai_explanations",
   {
@@ -294,8 +297,12 @@ export const aiExplanations = pgTable(
       .notNull()
       .references(() => questions.id, { onDelete: "cascade" }),
     language: contentLanguage("language").notNull(),
-    content: text("content").notNull(),
+    contentHash: text("content_hash").notNull(),
+    /** Null while one request is still asking the model. */
+    content: text("content"),
+    /** Until then, other requests wait for that one instead of paying for the same reply. */
+    claimExpiresAt: timestamptz("claim_expires_at").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [primaryKey({ columns: [t.questionId, t.language] })],
+  (t) => [primaryKey({ columns: [t.questionId, t.language, t.contentHash] })],
 );

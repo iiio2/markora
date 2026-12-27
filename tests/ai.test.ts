@@ -7,8 +7,10 @@ import { db } from "@/lib/server/db";
 import explainRoute from "@/pages/api/ai/explain";
 import studyPlanRoute from "@/pages/api/ai/study-plan";
 import practiceRoute from "@/pages/api/practice";
+import vaultRoute from "@/pages/api/vault";
+import retryRoute from "@/pages/api/vault/[id]/retry";
 import { callApi } from "./call-api";
-import { session, start, wrongAnswer } from "./exam-session";
+import { session, start, storedQuestions, wrongAnswer } from "./exam-session";
 import { signUp, signUpPro } from "./sign-up";
 
 let banglaId: number;
@@ -54,14 +56,18 @@ const openAiReplies = (text: string, { status = "completed", reason, refusal }: 
 };
 const sentBody = () => fetchMock.mock.calls[0][1].body as string;
 
-const explain = (cookie: string | undefined, questionId: number) =>
-  callApi(explainRoute, { method: "POST", cookie, body: { questionId } });
+const explain = (cookie: string | undefined, questionId: number, attemptId?: string) =>
+  callApi(explainRoute, { method: "POST", cookie, body: { questionId, attemptId } });
 const plan = (cookie: string | undefined, language = "en") =>
   callApi(studyPlanRoute, { method: "POST", cookie, body: { language } });
 
 const getWrong = async (cookie: string | undefined, questionId: number) => {
   const [question] = await db.select().from(questions).where(eq(questions.id, questionId));
-  const body = { questionId, selectedAnswer: wrongAnswer(question.correctAnswer) };
+  const body = {
+    questionId,
+    version: question.updatedAt,
+    selectedAnswer: wrongAnswer(question.correctAnswer),
+  };
   await callApi(practiceRoute, { method: "POST", cookie, body });
 };
 /** A Pro user who got one Bangla and one English question wrong. */
@@ -125,7 +131,7 @@ describe("explain simply", () => {
     expect(JSON.stringify(errorLog.mock.calls)).not.toContain("test-key");
   });
 
-  it("does not save a reply about a question that was edited meanwhile", async () => {
+  it("never serves a reply about the old text after a question was edited meanwhile", async () => {
     const { cookie } = await withMistakes();
     openAiReplies("About the old text");
     const reply = fetchMock.getMockImplementation()!;
@@ -135,9 +141,112 @@ describe("explain simply", () => {
       await db.update(questions).set({ explanation: "New text" }).where(isIt);
       return reply(...args);
     });
-    expect((await explain(cookie, englishId)).body.source).toBe("ai");
-    expect(await db.select().from(aiExplanations)).toEqual([]);
+    expect((await explain(cookie, englishId)).body.content).toBe("About the old text");
+    openAiReplies("About the new text");
+    expect((await explain(cookie, englishId)).body.content).toBe("About the new text");
     await db.update(questions).set({ explanation }).where(isIt);
+  });
+
+  it("holds the reply back when an exam starts while it is being written", async () => {
+    const { cookie } = await withMistakes();
+    openAiReplies("The answer is mitochondria");
+    const reply = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (...args) => {
+      expect((await start(cookie, "full_mock")).status).toBe(201);
+      return reply(...args);
+    });
+    const { status, body } = await explain(cookie, englishId);
+    expect(status).toBe(409);
+    expect(body).toEqual({ error: expect.any(String), code: "exam_in_progress" });
+  });
+
+  it("pays once when two users ask at the same time", async () => {
+    const [first, second] = [await withMistakes(), await withMistakes()];
+    openAiReplies("One reply");
+    const replies = await Promise.all([
+      explain(first.cookie, englishId),
+      explain(second.cookie, englishId),
+    ]);
+    for (const { body } of replies) expect(body).toMatchObject({ source: "ai", content: "One reply" });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("gives waiting requests the fallback when the model fails, then tries again", async () => {
+    const [first, second] = [await withMistakes(), await withMistakes()];
+    openAiReplies("", { refusal: "I cannot help with that" });
+    const replies = await Promise.all([
+      explain(first.cookie, englishId),
+      explain(second.cookie, englishId),
+    ]);
+    for (const { body } of replies) expect(body.source).toBe("fallback");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    openAiReplies("Better now");
+    expect((await explain(first.cookie, englishId)).body.content).toBe("Better now");
+  });
+
+  it("takes over from a request that died before it could reply", async () => {
+    const { cookie } = await withMistakes();
+    openAiReplies("First");
+    await explain(cookie, englishId);
+    await db.update(aiExplanations).set({ content: null, claimExpiresAt: new Date(0) });
+    openAiReplies("Second");
+    expect((await explain(cookie, englishId)).body.content).toBe("Second");
+  });
+
+  it("explains a past result as it was, even after the question is edited", async () => {
+    const { cookie } = await signUpPro();
+    const { body } = await start(cookie, "full_mock");
+    const rows = await storedQuestions(body.id);
+    const row = rows.find((question) => question.questionId === englishId)!;
+    const right = rows.find((question) => question.questionId === banglaId)!;
+    const { position, correctAnswer } = row;
+    const exam = session(cookie, body.id);
+    await exam.save({ position, selectedAnswer: wrongAnswer(correctAnswer) });
+    await exam.save({ position: right.position, selectedAnswer: right.correctAnswer });
+    await exam.submit();
+
+    const isIt = eq(questions.id, englishId);
+    const changed = wrongAnswer(correctAnswer);
+    await db.update(questions).set({ correctAnswer: changed }).where(isIt);
+    const past = await explain(cookie, englishId, body.id);
+    const current = await explain(cookie, englishId);
+    expect(past.body.content).toContain(`The correct answer is ${correctAnswer}:`);
+    expect(current.body.content).toContain(`The correct answer is ${changed}:`);
+
+    // The two versions must not share a saved reply.
+    openAiReplies("Past");
+    expect((await explain(cookie, englishId, body.id)).body.content).toBe("Past");
+    openAiReplies("Current");
+    expect((await explain(cookie, englishId)).body.content).toBe("Current");
+    expect((await explain(cookie, englishId, body.id)).body.content).toBe("Past");
+    await db.update(questions).set({ correctAnswer }).where(isIt);
+
+    expect((await explain(cookie, banglaId, body.id)).status).toBe(404);
+    const other = await withMistakes();
+    expect((await explain(other.cookie, englishId, body.id)).status).toBe(404);
+  });
+
+  it("covers a skipped question once a retry gets it wrong", async () => {
+    const { cookie } = await signUpPro();
+    const { body } = await start(cookie, "full_mock");
+    await session(cookie, body.id).submit();
+    expect((await explain(cookie, englishId)).status).toBe(404);
+
+    const isIt = eq(questions.id, englishId);
+    const [question] = await db.select().from(questions).where(isIt);
+    const { entries } = (await callApi(vaultRoute, { cookie })).body;
+    const entry = entries.find((row: any) => row.question === question.question);
+    const retry = (selectedAnswer: string, correctStreak: number) =>
+      callApi(retryRoute, {
+        method: "POST",
+        cookie,
+        query: { id: entry.id },
+        body: { version: entry.version, selectedAnswer, correctStreak },
+      });
+    expect((await retry(question.correctAnswer, 0)).status).toBe(200);
+    expect((await explain(cookie, englishId)).status).toBe(404);
+    expect((await retry(wrongAnswer(question.correctAnswer), 1)).status).toBe(200);
+    expect((await explain(cookie, englishId)).status).toBe(200);
   });
 
   it("is only for Pro users, their own mistakes, and outside exams", async () => {
