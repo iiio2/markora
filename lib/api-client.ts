@@ -16,6 +16,9 @@ export class RequestError extends Error {
   }
 }
 
+/** Long enough for a slow phone connection, short enough that a dead one is noticed. */
+const TIMEOUT_MS = 20_000;
+
 type RequestOptions = { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown };
 
 export const request = async <T>(path: string, { method = "GET", body }: RequestOptions = {}) => {
@@ -24,6 +27,7 @@ export const request = async <T>(path: string, { method = "GET", body }: Request
       method,
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     // A proxy or a crash can answer with HTML instead of JSON.
     return { response, data: await response.json().catch(() => null) };

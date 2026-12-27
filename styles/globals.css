@@ -17,6 +17,8 @@
   --color-brand: #b01c69;
   --color-danger: #b42318;
   --color-success: #17693f;
+  /* Questions marked for review */
+  --color-review: #8a5300;
 
   --animate-route-progress: route-progress 8s 150ms cubic-bezier(0.1, 0.8, 0.2, 1) both;
 
@@ -45,6 +47,12 @@
     color: var(--color-ink);
     /* The font's own spaces are narrow enough to make short words run together. */
     word-spacing: 0.08em;
+  }
+
+  /* Browsers reset this on controls. */
+  button,
+  input {
+    word-spacing: inherit;
   }
 
   :focus-visible {

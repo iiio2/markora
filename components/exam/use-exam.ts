@@ -1,0 +1,111 @@
+import { useRouter } from "next/router";
+import { useEffect, useEffectEvent, useState } from "react";
+import { request, RequestError } from "@/lib/api-client";
+import type { OptionKey } from "@/lib/exam/scoring";
+import { goToLogin } from "@/lib/paths";
+import { loadExam, type RunningExam } from "./load-exam";
+import { type AnswerChange, SaveQueue, type SaveStatus } from "./save-queue";
+import { readPosition, readUnsaved, writePosition, writeUnsaved } from "./storage";
+
+export type Answer = { selectedAnswer: OptionKey | null; markedForReview: boolean };
+
+/** The state of a running exam: answers, saving, the deadline and submission. */
+export const useExam = (exam: RunningExam, onEnded: () => void) => {
+  const router = useRouter();
+  const url = `/api/attempts/${exam.id}`;
+
+  const [position, setPosition] = useState(() => readPosition(exam.id, exam.questions.length));
+  const [answers, setAnswers] = useState(() => {
+    const unsaved = readUnsaved(exam.id);
+    return new Map<number, Answer>(
+      exam.questions.map(({ position: at, selectedAnswer, markedForReview }) => [
+        at,
+        { selectedAnswer, markedForReview, ...unsaved[at] },
+      ]),
+    );
+  });
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
+  const [rejection, setRejection] = useState<RequestError | null>(null);
+  const [deadline, setDeadline] = useState(exam.deadline);
+  const [timeCheck, setTimeCheck] = useState<"idle" | "checking" | "failed">("idle");
+  const [queue] = useState(
+    () =>
+      new SaveQueue({
+        unsaved: readUnsaved(exam.id),
+        send: (at, change) =>
+          request(`${url}/answers`, { method: "PATCH", body: { position: at, ...change } }),
+        onUnsaved: (changes) => writeUnsaved(exam.id, changes),
+        onStatus: setSaveStatus,
+      }),
+  );
+
+  /** The server decides whether the exam is over. If this device was early, the timer goes on. */
+  const checkTime = async () => {
+    setTimeCheck("checking");
+    try {
+      const running = await loadExam(exam.id);
+      if (!running) {
+        onEnded();
+        return;
+      }
+      setDeadline(running.deadline);
+      setTimeCheck("idle");
+    } catch (error) {
+      if (error instanceof RequestError && error.code === "login_required") await goToLogin(router);
+      else setTimeCheck("failed");
+    }
+  };
+
+  const handleRejection = useEffectEvent((error: RequestError) => {
+    if (error.code === "exam_ended") void checkTime();
+    else if (error.code === "login_required") void goToLogin(router);
+    else setRejection(error);
+  });
+  useEffect(() => {
+    const flush = () => void queue.flush();
+    queue.start((error) => handleRejection(error));
+    window.addEventListener("online", flush);
+    return () => {
+      window.removeEventListener("online", flush);
+      queue.pause();
+    };
+  }, [queue]);
+
+  const change = (changes: AnswerChange) => {
+    setAnswers((current) => {
+      const answer = current.get(position) as Answer;
+      return new Map(current).set(position, { ...answer, ...changes });
+    });
+    queue.add(position, changes);
+  };
+
+  const goTo = (next: number) => {
+    setPosition(next);
+    writePosition(exam.id, next);
+    window.scrollTo(0, 0);
+  };
+
+  const submit = async () => {
+    if (!(await queue.flush())) {
+      throw new RequestError(0, {
+        error: "Some answers are not saved yet. Check your connection and try again.",
+      });
+    }
+    await request(`${url}/submit`, { method: "POST" });
+    onEnded();
+  };
+
+  return {
+    position,
+    goTo,
+    question: exam.questions[position - 1],
+    answers,
+    change,
+    saveStatus,
+    rejection,
+    deadline,
+    timeCheck,
+    checkTime,
+    submit,
+  };
+};

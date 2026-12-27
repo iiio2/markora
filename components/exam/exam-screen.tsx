@@ -1,0 +1,113 @@
+import { useState } from "react";
+import { EXAM_NAMES } from "@/lib/exam/modes";
+import { Button } from "../button";
+import { Dialog } from "../dialog";
+import { Notice } from "../notice";
+import { Countdown } from "./countdown";
+import type { RunningExam } from "./load-exam";
+import { countAnswers, Palette } from "./palette";
+import { Question } from "./question";
+import { SubmitDialog } from "./submit-dialog";
+import { TimeUp } from "./time-up";
+import { type Answer, useExam } from "./use-exam";
+
+const SAVE_LABELS = { saved: "Saved", saving: "Saving…", waiting: "Not saved" };
+
+export const ExamScreen = ({ exam, onEnded }: { exam: RunningExam; onEnded: () => void }) => {
+  const { position, goTo, answers, change, saveStatus, rejection, timeCheck, checkTime, ...state } =
+    useExam(exam, onEnded);
+  const [openDialog, setOpenDialog] = useState<"palette" | "submit" | null>(null);
+  const total = exam.questions.length;
+  const { answered, unanswered, marked } = countAnswers(answers);
+  const closeDialog = () => setOpenDialog(null);
+
+  if (timeCheck !== "idle") return <TimeUp failed={timeCheck === "failed"} onRetry={checkTime} />;
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-10 border-b border-line bg-paper">
+        <div className="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-3 px-4">
+          <Countdown deadline={state.deadline} onExpire={checkTime} />
+          <h1 className="sr-only sm:not-sr-only sm:text-lg sm:font-semibold">
+            {EXAM_NAMES[exam.mode]}
+          </h1>
+          <div className="flex items-center gap-3">
+            <span className="text-muted">{SAVE_LABELS[saveStatus]}</span>
+            <Button variant="secondary" onClick={() => setOpenDialog("submit")}>
+              Submit
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-5xl flex-1 gap-10 px-4 py-6 lg:grid lg:grid-cols-[1fr_20rem]">
+        <div className="flex flex-col gap-5">
+          {saveStatus === "waiting" && (
+            <Notice kind="error">
+              {rejection
+                ? "Your last answer could not be saved. Reload the page to continue."
+                : "You seem to be offline. Your answers are kept on this device and will be saved when you reconnect. The timer keeps running."}
+            </Notice>
+          )}
+          <Question
+            key={position}
+            question={state.question}
+            total={total}
+            answer={answers.get(position) as Answer}
+            onChange={change}
+          />
+        </div>
+        <aside aria-label="All questions" className="hidden lg:block">
+          <Palette answers={answers} current={position} onSelect={goTo} />
+        </aside>
+      </main>
+
+      <nav
+        aria-label="Exam"
+        className="sticky bottom-0 z-10 border-t border-line bg-paper"
+      >
+        <div className="mx-auto grid max-w-5xl grid-cols-3 gap-2 px-4 py-2">
+          <Button
+            variant="secondary"
+            aria-disabled={position === 1 || undefined}
+            onClick={() => position > 1 && goTo(position - 1)}
+          >
+            Previous
+          </Button>
+          <Button
+            variant="secondary"
+            aria-label={`All questions, ${answered} of ${total} answered`}
+            className="flex-col gap-0! py-0! leading-tight tabular-nums lg:invisible"
+            onClick={() => setOpenDialog("palette")}
+          >
+            {answered}/{total}
+            <span className="text-sm font-medium">answered</span>
+          </Button>
+          <Button
+            onClick={() => (position < total ? goTo(position + 1) : setOpenDialog("submit"))}
+          >
+            {position < total ? "Next" : "Finish"}
+          </Button>
+        </div>
+      </nav>
+
+      <Dialog open={openDialog === "palette"} onClose={closeDialog} title="All questions">
+        <Palette
+          answers={answers}
+          current={position}
+          onSelect={(next) => {
+            closeDialog();
+            goTo(next);
+          }}
+        />
+      </Dialog>
+      <SubmitDialog
+        open={openDialog === "submit"}
+        onClose={closeDialog}
+        unanswered={unanswered}
+        marked={marked}
+        onSubmit={state.submit}
+      />
+    </div>
+  );
+};

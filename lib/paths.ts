@@ -1,4 +1,8 @@
+import type { NextRouter } from "next/router";
+
 export const HOME_PATH = "/dashboard";
+
+export const examPath = (attemptId: string) => `/exam/${attemptId}`;
 
 const BASE = "http://internal";
 
@@ -16,3 +20,7 @@ export const safeNextPath = (next: unknown) => {
 /** Links to login or registration, keeping the page the visitor was heading for. */
 export const authPath = (page: "/login" | "/register", next: string) =>
   next === HOME_PATH ? page : `${page}?next=${encodeURIComponent(next)}`;
+
+/** For when the session ended while a page was open. Comes back here after login. */
+export const goToLogin = (router: NextRouter) =>
+  router.push(authPath("/login", safeNextPath(router.asPath)));

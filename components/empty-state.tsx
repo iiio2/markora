@@ -9,7 +9,7 @@ export const EmptyState = ({
 }: {
   title: string;
   message: string;
-  as?: "h1" | "h2";
+  as?: "h1" | "h2" | "h3";
   children?: ReactNode;
 }) => (
   <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-outline p-5">

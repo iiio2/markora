@@ -1,7 +1,7 @@
 import { useRouter } from "next/router";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { RequestError } from "@/lib/api-client";
-import { authPath, safeNextPath } from "@/lib/paths";
+import { goToLogin } from "@/lib/paths";
 import { Button } from "./button";
 import { Notice } from "./notice";
 
@@ -43,7 +43,7 @@ export const Form = ({
     } catch (cause) {
       if (!(cause instanceof RequestError)) throw cause;
       if (cause.code === "login_required") {
-        await router.push(authPath("/login", safeNextPath(router.asPath)));
+        await goToLogin(router);
         return;
       }
       setError(cause);
