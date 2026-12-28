@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { aiExplanations, attemptQuestions, questions } from "@/db/schema";
+import { aiExplanations, attemptQuestions, questions, rateLimits } from "@/db/schema";
 import { seedContent } from "@/db/seed-database";
 import { rankTopics, weakTopics } from "@/lib/exam/weakness";
+import { AI_CALLS_PER_DAY } from "@/lib/server/ai";
 import { db } from "@/lib/server/db";
 import explainRoute from "@/pages/api/ai/explain";
 import studyPlanRoute from "@/pages/api/ai/study-plan";
@@ -182,6 +183,21 @@ describe("explain simply", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     openAiReplies("Better now");
     expect((await explain(first.cookie, englishId)).body.content).toBe("Better now");
+  });
+
+  it("stops paying once all users together reach the daily limit", async () => {
+    const [first, second] = [await withMistakes(), await withMistakes()];
+    openAiReplies("From the model");
+    expect((await explain(first.cookie, englishId)).body.source).toBe("ai");
+    // The second user has no counter of their own yet, so only the shared one can stop them.
+    await db.update(rateLimits).set({ count: AI_CALLS_PER_DAY });
+
+    expect((await explain(second.cookie, banglaId)).body.source).toBe("fallback");
+    expect((await explain(second.cookie, englishId)).body.source).toBe("ai");
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    await db.update(rateLimits).set({ resetAt: new Date(0) });
+    expect((await explain(second.cookie, banglaId)).body.source).toBe("ai");
   });
 
   it("takes over from a request that died before it could reply", async () => {

@@ -3,11 +3,17 @@ import { type Changes, SaveQueue } from "@/components/exam/save-queue";
 import { RequestError } from "@/lib/api-client";
 
 const offline = () => new RequestError(0, { error: "offline" });
+const refused = () => new RequestError(400, { error: "invalid" });
 
 /** A queue whose sends stay open until the test settles them. */
 const setUp = (unsaved: Changes = {}) => {
   const calls: { sent: unknown; resolve: () => void; reject: (error: Error) => void }[] = [];
-  const log = { unsaved: unsaved as Changes, statuses: [] as string[], rejected: vi.fn() };
+  const log = {
+    unsaved: unsaved as Changes,
+    statuses: [] as string[],
+    onStopped: vi.fn(),
+    onRefused: vi.fn(),
+  };
   const queue = new SaveQueue({
     unsaved,
     send: (position, change) =>
@@ -19,7 +25,7 @@ const setUp = (unsaved: Changes = {}) => {
     },
     onStatus: (status) => log.statuses.push(status),
   });
-  queue.start(log.rejected);
+  queue.start(log);
   const settle = () => vi.advanceTimersByTimeAsync(0);
   return { queue, calls, log, settle, sent: () => calls.map((call) => call.sent) };
 };
@@ -76,7 +82,7 @@ describe("SaveQueue", () => {
     expect(sent().at(-1)).toEqual({ position: 1, selectedAnswer: null, markedForReview: true });
   });
 
-  it("does not retry a change the server refused", async () => {
+  it("stops, keeping the change, once the exam has ended", async () => {
     const { queue, calls, settle, log } = setUp();
     const ended = new RequestError(409, { error: "ended", code: "exam_ended" });
     queue.add(1, { selectedAnswer: "A" });
@@ -84,7 +90,56 @@ describe("SaveQueue", () => {
     await settle();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(calls).toHaveLength(1);
-    expect(log.rejected).toHaveBeenCalledExactlyOnceWith(ended);
+    expect(log.onStopped).toHaveBeenCalledExactlyOnceWith(ended);
+    expect(log.unsaved).toEqual({ 1: { selectedAnswer: "A" } });
+  });
+
+  it.each([408, 429])("retries by itself after a temporary %i", async (status) => {
+    const { queue, calls, settle, log } = setUp();
+    queue.add(1, { selectedAnswer: "A" });
+    calls[0].reject(new RequestError(status, { error: "busy" }));
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(calls).toHaveLength(2);
+    calls[1].resolve();
+    await settle();
+    expect(log.unsaved).toEqual({});
+    expect(log.onRefused).not.toHaveBeenCalled();
+  });
+
+  it("drops a refused change, reports what was saved before, and sends the rest", async () => {
+    const { queue, calls, sent, settle, log } = setUp();
+    queue.add(1, { selectedAnswer: "A" });
+    calls[0].resolve();
+    await settle();
+
+    queue.add(1, { selectedAnswer: "B" });
+    queue.add(2, { selectedAnswer: "C" });
+    const flushed = queue.flush();
+    calls[1].reject(refused());
+    await settle();
+    expect(log.onRefused).toHaveBeenCalledExactlyOnceWith(1, { selectedAnswer: "A" });
+    expect(sent().at(-1)).toEqual({ position: 2, selectedAnswer: "C" });
+    calls[2].resolve();
+    await settle();
+    expect(log.unsaved).toEqual({});
+    expect(log.statuses.at(-1)).toBe("saved");
+
+    // The user must see the loss before submitting, and can then submit.
+    expect(await flushed).toBe(false);
+    expect(await queue.flush()).toBe(true);
+  });
+
+  it("still sends a newer answer after the older one was refused", async () => {
+    const { queue, calls, sent, settle, log } = setUp();
+    queue.add(1, { selectedAnswer: "A" });
+    queue.add(1, { selectedAnswer: "B" });
+    calls[0].reject(refused());
+    await settle();
+    expect(sent().at(-1)).toEqual({ position: 1, selectedAnswer: "B" });
+    calls[1].resolve();
+    await settle();
+    expect(log.unsaved).toEqual({});
+    expect(log.onRefused).not.toHaveBeenCalled();
   });
 
   it("tells the submit button whether everything was saved", async () => {

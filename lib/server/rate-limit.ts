@@ -18,8 +18,8 @@ export const clientIp = (req: NextApiRequest) => {
   return value?.split(",")[0].trim() || req.socket?.remoteAddress || "unknown";
 };
 
-/** Counts one use and rejects it once the limit is passed. A single upsert keeps this race-free. */
-export const enforceRateLimit = async (res: NextApiResponse, limit: Limit) => {
+/** Counts one use. A single upsert keeps this race-free. */
+export const countUse = async (limit: Limit) => {
   const nextReset = sql`now() + ${limit.windowMinutes} * interval '1 minute'`;
   const [row] = await db
     .insert(rateLimits)
@@ -32,9 +32,14 @@ export const enforceRateLimit = async (res: NextApiResponse, limit: Limit) => {
       },
     })
     .returning();
+  return { allowed: row.count <= limit.max, resetAt: row.resetAt };
+};
 
-  if (row.count > limit.max) {
-    const seconds = Math.max(1, Math.ceil((row.resetAt.getTime() - Date.now()) / 1000));
+/** Counts one use and rejects it once the limit is passed. */
+export const enforceRateLimit = async (res: NextApiResponse, limit: Limit) => {
+  const { allowed, resetAt } = await countUse(limit);
+  if (!allowed) {
+    const seconds = Math.max(1, Math.ceil((resetAt.getTime() - Date.now()) / 1000));
     res.setHeader("Retry-After", seconds);
     throw new ApiError(429, "Too many attempts. Please wait and try again.");
   }

@@ -25,7 +25,8 @@ export const useExam = (exam: RunningExam, onEnded: () => void) => {
     );
   });
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
-  const [rejection, setRejection] = useState<RequestError | null>(null);
+  /** Questions whose last change the server refused, until they are changed again. */
+  const [refused, setRefused] = useState<number[]>([]);
   const [deadline, setDeadline] = useState(exam.deadline);
   const [timeCheck, setTimeCheck] = useState<"idle" | "checking" | "failed">("idle");
   const [queue] = useState(
@@ -56,14 +57,26 @@ export const useExam = (exam: RunningExam, onEnded: () => void) => {
     }
   };
 
-  const handleRejection = useEffectEvent((error: RequestError) => {
+  const handleStopped = useEffectEvent((error: RequestError) => {
     if (error.code === "exam_ended") void checkTime();
-    else if (error.code === "login_required") void goToLogin(router);
-    else setRejection(error);
+    else void goToLogin(router);
+  });
+  /** Shows what the server has, so the screen never counts an answer that will not be scored. */
+  const handleRefused = useEffectEvent((at: number, saved: AnswerChange) => {
+    const question = exam.questions.find((other) => other.position === at);
+    if (!question) return;
+    const { selectedAnswer, markedForReview } = question;
+    setAnswers((current) =>
+      new Map(current).set(at, { selectedAnswer, markedForReview, ...saved }),
+    );
+    setRefused((current) => [...current.filter((other) => other !== at), at]);
   });
   useEffect(() => {
     const flush = () => void queue.flush();
-    queue.start((error) => handleRejection(error));
+    queue.start({
+      onStopped: (error) => handleStopped(error),
+      onRefused: (at, saved) => handleRefused(at, saved),
+    });
     window.addEventListener("online", flush);
     return () => {
       window.removeEventListener("online", flush);
@@ -76,6 +89,7 @@ export const useExam = (exam: RunningExam, onEnded: () => void) => {
       const answer = current.get(position) as Answer;
       return new Map(current).set(position, { ...answer, ...changes });
     });
+    setRefused((current) => current.filter((at) => at !== position));
     queue.add(position, changes);
   };
 
@@ -88,7 +102,7 @@ export const useExam = (exam: RunningExam, onEnded: () => void) => {
   const submit = async () => {
     if (!(await queue.flush())) {
       throw new RequestError(0, {
-        error: "Some answers are not saved yet. Check your connection and try again.",
+        error: "Some answers are not saved. Check your answers and your connection, then try again.",
       });
     }
     await request(`${url}/submit`, { method: "POST" });
@@ -102,7 +116,7 @@ export const useExam = (exam: RunningExam, onEnded: () => void) => {
     answers,
     change,
     saveStatus,
-    rejection,
+    refused,
     deadline,
     timeCheck,
     checkTime,

@@ -14,7 +14,7 @@ import { type Answer, useExam } from "./use-exam";
 const SAVE_LABELS = { saved: "Saved", saving: "Saving…", waiting: "Not saved" };
 
 export const ExamScreen = ({ exam, onEnded }: { exam: RunningExam; onEnded: () => void }) => {
-  const { position, goTo, answers, change, saveStatus, rejection, timeCheck, checkTime, ...state } =
+  const { position, goTo, answers, change, saveStatus, refused, timeCheck, checkTime, ...state } =
     useExam(exam, onEnded);
   const [openDialog, setOpenDialog] = useState<"palette" | "submit" | null>(null);
   const total = exam.questions.length;
@@ -51,9 +51,14 @@ export const ExamScreen = ({ exam, onEnded }: { exam: RunningExam; onEnded: () =
         <div className="flex flex-col gap-5">
           {saveStatus === "waiting" && (
             <Notice kind="error">
-              {rejection
-                ? "Your last answer could not be saved. Reload the page to continue."
-                : "You seem to be offline. Your answers are kept on this device and will be saved when you reconnect. The timer keeps running."}
+              Your answers are not reaching Markora. They are kept on this device and will be saved
+              when the connection is back. The timer keeps running.
+            </Notice>
+          )}
+          {refused.length > 0 && (
+            <Notice kind="error">
+              Your last change was not saved for question {refused.join(", ")}. Please make it
+              again.
             </Notice>
           )}
           <Question
