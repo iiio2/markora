@@ -1,7 +1,10 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { CloseIcon } from "./icons";
 
-/** A modal built on the browser's own dialog, which traps focus, closes on Escape and restores focus. */
+/**
+ * A modal built on the browser's own dialog, which traps focus, closes on Escape and restores focus.
+ * On phones it slides up from the bottom, where its buttons are in reach of a thumb.
+ */
 export const Dialog = ({
   open,
   onClose,
@@ -27,7 +30,7 @@ export const Dialog = ({
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-line bg-paper p-5 text-ink backdrop:bg-ink/60"
+      className="mx-0 mt-auto mb-0 w-full max-w-none rounded-t-2xl border-line bg-paper p-5 text-ink transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] backdrop:bg-ink/60 backdrop:transition-opacity backdrop:duration-300 motion-safe:starting:open:translate-y-full starting:open:backdrop:opacity-0 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-md sm:rounded-lg sm:border sm:starting:open:opacity-0 sm:motion-safe:starting:open:translate-y-6"
     >
       {/* Left out while closed, so hidden content does not re-render with the page. */}
       {open && (

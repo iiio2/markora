@@ -1,5 +1,6 @@
 import type { AppProps } from "next/app";
 import { Noto_Sans_Bengali } from "next/font/google";
+import { PageTransition } from "@/components/page-transition";
 import { RouteProgress } from "@/components/route-progress";
 import "@/styles/globals.css";
 
@@ -14,7 +15,9 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <div className={`${noto.variable} font-sans`}>
       <RouteProgress />
-      <Component {...pageProps} />
+      <PageTransition>
+        <Component {...pageProps} />
+      </PageTransition>
     </div>
   );
 }

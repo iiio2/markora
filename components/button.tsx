@@ -11,7 +11,7 @@ const variants = {
 type Variant = { variant?: keyof typeof variants };
 
 const classFor = (variant: keyof typeof variants, className = "") =>
-  `inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2 text-center text-lg font-semibold transition-colors aria-disabled:cursor-not-allowed aria-disabled:opacity-60 ${variants[variant]} ${className}`;
+  `inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2 text-center text-lg font-semibold transition-[color,background-color,border-color,scale] duration-150 active:scale-[0.97] motion-reduce:active:scale-100 aria-disabled:scale-100 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 ${variants[variant]} ${className}`;
 
 type ButtonProps = ComponentProps<"button"> & Variant & { pending?: boolean };
 

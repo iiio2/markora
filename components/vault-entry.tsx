@@ -7,6 +7,7 @@ import type { Serialized } from "@/lib/serialized";
 import type { listVault, retryVaultEntry } from "@/lib/server/vault";
 import { Button } from "./button";
 import { MarkedOptions } from "./choices";
+import { Collapse } from "./collapse";
 import { ExplainSimply } from "./explain-simply";
 import { CheckIcon } from "./icons";
 import { Explanation, QuestionTry } from "./question-try";
@@ -34,14 +35,16 @@ const Progress = ({
   }
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-2 font-semibold">
-      <p>{reason === "incorrect" ? "Answered wrongly" : "Skipped"}</p>
+      <p className={reason === "incorrect" ? "text-danger" : "text-muted"}>
+        {reason === "incorrect" ? "Answered wrongly" : "Skipped"}
+      </p>
       <p className="flex items-center gap-1.5 tabular-nums">
         {masteryStreak <= MAX_BUBBLES && (
           <span aria-hidden="true" className="flex gap-1">
             {Array.from({ length: masteryStreak }, (_, index) => (
               <span
                 key={index}
-                className={`size-4 rounded-full border-2 ${
+                className={`size-4 rounded-full border-2 transition-colors duration-500 ${
                   index < correctStreak ? "border-ink bg-ink" : "border-outline"
                 }`}
               />
@@ -122,23 +125,23 @@ export const VaultEntry = ({
           )}
         </QuestionTry>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div>
           <h2
             lang={languageOf(entry.question)}
             className="text-xl font-semibold break-words whitespace-pre-line"
           >
             {entry.question}
           </h2>
-          {view === "answer" && (
-            <>
+          <Collapse open={view === "answer"}>
+            <div className="flex flex-col gap-4 pt-4">
               <MarkedOptions options={entry.options} correctAnswer={entry.correctAnswer} />
               <Explanation>{entry.explanation}</Explanation>
               {entry.reason === "incorrect" && (
                 <ExplainSimply questionId={entry.questionId} isPro={isPro} />
               )}
-            </>
-          )}
-          <div className="flex flex-wrap gap-3">
+            </div>
+          </Collapse>
+          <div className="mt-4 flex flex-wrap gap-3">
             {isPro && <Button onClick={() => setView("retry")}>Retry</Button>}
             <Button
               variant="secondary"

@@ -5,7 +5,7 @@ import { AlertIcon, CheckIcon } from "./icons";
 export const Notice = ({ kind, children }: { kind: "error" | "success"; children: ReactNode }) => (
   <p
     role={kind === "error" ? "alert" : "status"}
-    className={`flex gap-2 rounded-md border bg-paper p-3 font-medium ${
+    className={`flex gap-2 motion-safe:animate-appear rounded-md border bg-paper p-3 font-medium ${
       kind === "error" ? "border-danger text-danger" : "border-success text-success"
     }`}
   >

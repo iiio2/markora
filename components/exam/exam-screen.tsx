@@ -13,13 +13,23 @@ import { type Answer, useExam } from "./use-exam";
 
 const SAVE_LABELS = { saved: "Saved", saving: "Saving…", waiting: "Not saved" };
 
+const travel = {
+  next: "motion-safe:animate-next",
+  previous: "motion-safe:animate-previous",
+};
+
 export const ExamScreen = ({ exam, onEnded }: { exam: RunningExam; onEnded: () => void }) => {
   const { position, goTo, answers, change, saveStatus, refused, timeCheck, checkTime, ...state } =
     useExam(exam, onEnded);
   const [openDialog, setOpenDialog] = useState<"palette" | "submit" | null>(null);
+  const [direction, setDirection] = useState<"next" | "previous" | null>(null);
   const total = exam.questions.length;
   const { answered, unanswered, marked } = countAnswers(answers);
   const closeDialog = () => setOpenDialog(null);
+  const moveTo = (next: number) => {
+    if (next !== position) setDirection(next > position ? "next" : "previous");
+    goTo(next);
+  };
 
   if (timeCheck !== "idle") return <TimeUp failed={timeCheck === "failed"} onRetry={checkTime} />;
 
@@ -41,8 +51,8 @@ export const ExamScreen = ({ exam, onEnded }: { exam: RunningExam; onEnded: () =
         {/* The platform edge fills up as questions are answered. The count is in the bar below. */}
         <div aria-hidden="true" className="h-2 bg-paper/20">
           <div
-            className="h-full bg-edge transition-[width] motion-reduce:transition-none"
-            style={{ width: `${(answered / total) * 100}%` }}
+            className="h-full origin-left bg-edge transition-transform duration-300 motion-reduce:transition-none"
+            style={{ transform: `scaleX(${answered / total})` }}
           />
         </div>
       </header>
@@ -61,20 +71,21 @@ export const ExamScreen = ({ exam, onEnded }: { exam: RunningExam; onEnded: () =
               again.
             </Notice>
           )}
-          <Question
-            key={position}
-            question={state.question}
-            total={total}
-            answer={answers.get(position) as Answer}
-            onChange={change}
-          />
+          <div key={position} className={direction ? travel[direction] : ""}>
+            <Question
+              question={state.question}
+              total={total}
+              answer={answers.get(position) as Answer}
+              onChange={change}
+            />
+          </div>
         </div>
         {/* Scrolls on its own, so a long exam never pushes the question off the screen. */}
         <aside
           aria-label="All questions"
           className="sticky top-24 hidden max-h-[calc(100dvh-12rem)] self-start overflow-y-auto rounded-lg border border-line bg-paper p-4 lg:block"
         >
-          <Palette answers={answers} current={position} onSelect={goTo} />
+          <Palette answers={answers} current={position} onSelect={moveTo} />
         </aside>
       </main>
 
@@ -86,7 +97,7 @@ export const ExamScreen = ({ exam, onEnded }: { exam: RunningExam; onEnded: () =
           <Button
             variant="secondary"
             aria-disabled={position === 1 || undefined}
-            onClick={() => position > 1 && goTo(position - 1)}
+            onClick={() => position > 1 && moveTo(position - 1)}
           >
             Previous
           </Button>
@@ -100,7 +111,7 @@ export const ExamScreen = ({ exam, onEnded }: { exam: RunningExam; onEnded: () =
             <span className="text-sm font-medium">answered</span>
           </Button>
           <Button
-            onClick={() => (position < total ? goTo(position + 1) : setOpenDialog("submit"))}
+            onClick={() => (position < total ? moveTo(position + 1) : setOpenDialog("submit"))}
           >
             {position < total ? "Next" : "Finish"}
           </Button>
@@ -113,7 +124,7 @@ export const ExamScreen = ({ exam, onEnded }: { exam: RunningExam; onEnded: () =
           current={position}
           onSelect={(next) => {
             closeDialog();
-            goTo(next);
+            moveTo(next);
           }}
         />
       </Dialog>

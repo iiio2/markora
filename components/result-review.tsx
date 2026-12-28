@@ -3,9 +3,10 @@ import { plural } from "@/lib/format";
 import { languageOf } from "@/lib/language";
 import type { Serialized } from "@/lib/serialized";
 import type { getResult } from "@/lib/server/attempts";
+import { Accordion } from "./accordion";
 import { MarkedOptions } from "./choices";
 import { ExplainSimply } from "./explain-simply";
-import { CheckIcon, ChevronIcon, CloseIcon, MinusIcon } from "./icons";
+import { CheckIcon, CloseIcon, MinusIcon } from "./icons";
 import { Explanation } from "./question-try";
 
 export type Result = Serialized<Awaited<ReturnType<typeof getResult>>>;
@@ -38,32 +39,33 @@ const ReviewedQuestion = ({
 
   return (
     <li className="border-b border-line">
-      <details className="group">
-        <summary className="-mx-2 flex min-h-14 rounded-md px-2 cursor-pointer list-none items-start gap-3 py-4 hover:bg-tint [&::-webkit-details-marker]:hidden">
-          <span className="w-8 shrink-0 text-xl font-extrabold font-stretch-80% tabular-nums">
-            <span className="sr-only">Question </span>
-            {position}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span
-              lang={languageOf(question)}
-              className="block text-lg font-semibold break-words whitespace-pre-line"
-            >
-              {question}
+      <Accordion
+        summaryClassName="-mx-2 min-h-14 items-start gap-3 rounded-md px-2 py-4 transition-colors hover:bg-tint"
+        summary={
+          <>
+            <span className="w-8 shrink-0 text-xl font-extrabold font-stretch-80% tabular-nums">
+              <span className="sr-only">Question </span>
+              {position}
             </span>
-            <span className="mt-1 flex flex-wrap items-center gap-x-3 text-muted">
-              <span className={`flex items-center gap-1 font-semibold [&>svg]:size-5 ${color}`}>
-                <Icon />
-                {label}
+            <span className="min-w-0 flex-1">
+              <span
+                lang={languageOf(question)}
+                className="block text-lg font-semibold break-words whitespace-pre-line"
+              >
+                {question}
               </span>
-              <span lang={languageOf(subject)}>{subject}</span>
+              <span className="mt-1 flex flex-wrap items-center gap-x-3 text-muted">
+                <span className={`flex items-center gap-1 font-semibold [&>svg]:size-5 ${color}`}>
+                  <Icon />
+                  {label}
+                </span>
+                <span lang={languageOf(subject)}>{subject}</span>
+              </span>
             </span>
-          </span>
-          <span className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none">
-            <ChevronIcon />
-          </span>
-        </summary>
-        <div className="flex flex-col gap-5 pb-6 sm:pl-11">
+          </>
+        }
+      >
+        <div className="flex flex-col gap-5 pt-2 pb-6 sm:pl-11">
           <MarkedOptions
             options={options}
             correctAnswer={answers.correctAnswer}
@@ -74,7 +76,7 @@ const ReviewedQuestion = ({
             <ExplainSimply questionId={questionId} attemptId={attemptId} isPro={isPro} />
           )}
         </div>
-      </details>
+      </Accordion>
     </li>
   );
 };
@@ -106,7 +108,7 @@ export const ResultReview = ({ result, isPro }: { result: Result; isPro: boolean
       </fieldset>
       <output className="sr-only">{plural(questions.length, "question")} shown</output>
       {questions.length > 0 ? (
-        <ol className="mt-4 border-t border-line">
+        <ol key={shown} className="mt-4 border-t border-line motion-safe:animate-appear">
           {questions.map((question) => (
             <ReviewedQuestion
               key={question.position}

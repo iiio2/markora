@@ -47,7 +47,7 @@ export const Choices = ({
             className="peer sr-only"
           />
           <span
-            className={`${exitPlate} size-9 border-ink transition-colors peer-checked:bg-edge motion-reduce:transition-none`}
+            className={`${exitPlate} relative isolate size-9 overflow-hidden border-ink before:absolute before:inset-0 before:-z-10 before:scale-0 before:rounded-sm before:bg-edge before:transition-[scale] before:duration-200 before:ease-out peer-checked:before:scale-100 motion-reduce:before:transition-none`}
           >
             {key}
           </span>

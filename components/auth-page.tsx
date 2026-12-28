@@ -17,15 +17,19 @@ export const AuthPage = ({
 }) => (
   <PublicLayout>
     <PageHead title={title} />
-    <div className="mx-auto max-w-md sm:rounded-lg sm:border sm:border-line sm:bg-paper sm:p-8">
-      <h1 className="mb-6 text-3xl font-bold">{title}</h1>
-      {children}
-      <p className="mt-6 flex flex-wrap items-center gap-x-2 text-lg">
-        {question}
-        <Link href={link.href} className="flex min-h-11 items-center font-semibold text-brand underline">
-          {link.label}
-        </Link>
-      </p>
+    <div className="mx-auto max-w-md overflow-hidden rounded-lg border border-line bg-paper sm:mt-6">
+      <h1 className="bg-ink px-4 py-4 text-3xl font-extrabold text-paper sm:px-8">
+        {title}
+      </h1>
+      <div className="px-4 pt-6 pb-4 sm:px-8 sm:pb-6">
+        {children}
+        <p className="mt-6 flex flex-wrap items-center gap-x-2 text-lg">
+          {question}
+          <Link href={link.href} className="flex min-h-11 items-center font-semibold text-brand underline">
+            {link.label}
+          </Link>
+        </p>
+      </div>
     </div>
   </PublicLayout>
 );

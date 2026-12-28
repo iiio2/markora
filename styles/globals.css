@@ -29,9 +29,105 @@
   /* An answer being chosen */
   --animate-choose: choose 450ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 
+  /* A train pulling in and its doors opening */
+  --animate-arrive: arrive 1.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-door-left: door-left 500ms 1.4s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  --animate-door-right: door-right 500ms 1.4s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+
+  /* The metro line running from stop to stop. Each stop sets its own delay. */
+  --animate-line: line 90ms linear backwards;
+  --animate-stop: stop 350ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+  /* A character turning over on a departure board */
+  --animate-flap: flap 450ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+  /* Moving along the exam: the new question comes from the side you are heading to */
+  --animate-next: next-question 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-previous: previous-question 220ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-appear: appear 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-tick: tick 400ms 80ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  --animate-shuttle: shuttle 1.4s ease-in-out infinite alternate;
+
   @keyframes choose {
     from {
       transform: scale(0);
+    }
+  }
+
+  @keyframes arrive {
+    from {
+      transform: translateX(-100vw);
+    }
+  }
+
+  @keyframes door-left {
+    from {
+      translate: 0;
+    }
+  }
+
+  @keyframes door-right {
+    from {
+      translate: 0;
+    }
+  }
+
+  @keyframes line {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  @keyframes stop {
+    from {
+      transform: scale(0.5);
+      border-color: var(--color-line);
+    }
+  }
+
+  @keyframes flap {
+    from {
+      transform: perspective(12rem) rotateX(90deg);
+    }
+  }
+
+  @keyframes next-question {
+    from {
+      opacity: 0;
+      transform: translateX(1rem);
+    }
+  }
+
+  @keyframes previous-question {
+    from {
+      opacity: 0;
+      transform: translateX(-1rem);
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(0.375rem);
+    }
+  }
+
+  /* For paths with a pathLength of 1 */
+  @keyframes tick {
+    from {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes shuttle {
+    to {
+      transform: translateX(300%);
     }
   }
 
@@ -47,6 +143,22 @@
 
 @theme inline {
   --font-sans: var(--font-noto);
+}
+
+/*
+ * Ties an animation to scrolling, so the line is drawn down to a point three quarters down the
+ * screen. Browsers without scroll timelines show it finished.
+ */
+@utility on-scroll {
+  animation: none;
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: var(--on-scroll) linear both;
+      animation-timeline: view(block 0% 25%);
+      animation-range: entry 0% entry 100%;
+    }
+  }
 }
 
 @layer base {
@@ -106,5 +218,60 @@
   /* Bangla vowel signs sit above and below the line, so they need more room. */
   :lang(bn) {
     line-height: 1.7;
+  }
+}
+
+/*
+ * Moving between pages. The old page leaves and the new one follows it in, from the right going
+ * forward and from the left going back. `components/page-transition.tsx` sets the direction.
+ */
+:root {
+  --travel: 1;
+}
+
+:root[data-travel="back"] {
+  --travel: -1;
+}
+
+::view-transition-old(.page-out) {
+  animation: page-out 110ms ease-in both;
+}
+
+::view-transition-new(.page-in) {
+  animation: page-in 320ms 100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Pages pass behind the header and the navigation, which stay where they are. */
+::view-transition-group(site-header),
+::view-transition-group(site-nav) {
+  z-index: 1;
+}
+
+/* The mark over the current tab slides to the next one. */
+::view-transition-group(current-tab) {
+  z-index: 2;
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--travel) * -2rem));
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--travel) * 3rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

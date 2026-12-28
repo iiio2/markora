@@ -26,7 +26,7 @@ const Frame = ({
     >
       Skip to content
     </a>
-    <header className="bg-ink text-paper">
+    <header className="bg-ink text-paper [view-transition-name:site-header]">
       <div className="mx-auto flex min-h-14 w-full max-w-4xl items-center justify-between px-4">
         <Link
           href={homeHref}
@@ -103,12 +103,12 @@ export const AppLayout = ({ children }: { children: ReactNode }) => (
     actions={
       <nav aria-label="Main" className="hidden sm:block">
         {/* The current tab runs into the platform edge below it. */}
-        <MainLinks className="gap-2 px-4 text-paper/85 hover:text-paper aria-[current=page]:bg-edge aria-[current=page]:text-ink" />
+        <MainLinks className="gap-2 px-4 text-paper/85 transition-colors hover:text-paper aria-[current=page]:bg-edge aria-[current=page]:text-ink" />
       </nav>
     }
     footer={
-      <nav aria-label="Main" className="sticky bottom-0 z-20 border-t border-line bg-paper sm:hidden">
-        <MainLinks className="flex-col border-t-4 border-transparent px-2 text-muted aria-[current=page]:border-edge aria-[current=page]:text-ink" />
+      <nav aria-label="Main" className="sticky bottom-0 z-20 border-t border-line bg-paper [view-transition-name:site-nav] sm:hidden">
+        <MainLinks className="relative flex-col px-2 pt-1 text-muted transition-colors before:absolute before:inset-x-0 before:top-0 before:hidden before:h-1 before:bg-edge before:[view-transition-name:current-tab] active:bg-tint aria-[current=page]:text-ink aria-[current=page]:before:block" />
       </nav>
     }
   >

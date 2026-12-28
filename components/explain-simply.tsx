@@ -7,6 +7,7 @@ import { Button } from "./button";
 import { Notice } from "./notice";
 import { useAction } from "./use-action";
 import { useFocusOnMount } from "./use-focus";
+import { Waiting } from "./waiting";
 
 type Explanation = Awaited<ReturnType<typeof explainMistake>>;
 
@@ -17,7 +18,7 @@ const Reply = ({ explanation: { content, language, source } }: { explanation: Ex
       ref={ref}
       tabIndex={-1}
       aria-label="Simple explanation"
-      className="flex flex-col gap-2 rounded-md bg-tint p-4 outline-none"
+      className="flex flex-col gap-2 rounded-md bg-tint p-4 outline-none motion-safe:animate-appear"
     >
       <h3 className="text-lg font-bold">Explained simply</h3>
       <p lang={language} className="text-lg break-words whitespace-pre-line">
@@ -67,7 +68,7 @@ export const ExplainSimply = ({
       <Button variant="secondary" pending={pending} onClick={() => run()}>
         {pending ? "Explaining…" : "Explain Simply with AI"}
       </Button>
-      <output className="text-muted">{pending && "This can take up to a minute."}</output>
+      <Waiting pending={pending} />
     </div>
   );
 };

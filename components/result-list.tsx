@@ -4,22 +4,14 @@ import { formatDate, formatNumber } from "@/lib/format";
 import { resultPath } from "@/lib/paths";
 import type { Serialized } from "@/lib/serialized";
 import type { listAttempts } from "@/lib/server/attempts";
+import { OutcomeBar } from "./outcome-bar";
 
 type Result = Serialized<Awaited<ReturnType<typeof listAttempts>>>["attempts"][number];
-
-/** How the questions split. Decorative, because the same counts are written below it. */
-const OutcomeBar = ({ correctCount, incorrectCount, unansweredCount }: Result) => (
-  <div aria-hidden="true" className="flex h-2 gap-0.5 overflow-hidden rounded-full">
-    <span className="bg-success" style={{ flexGrow: correctCount ?? 0 }} />
-    <span className="bg-danger" style={{ flexGrow: incorrectCount ?? 0 }} />
-    <span className="bg-line" style={{ flexGrow: unansweredCount ?? 0 }} />
-  </div>
-);
 
 export const ResultList = ({ results }: { results: Result[] }) => (
   <ul className="border-t border-line">
     {results.map((result) => (
-      <li key={result.id} className="relative flex flex-col gap-2 border-b border-line py-4 hover:bg-tint">
+      <li key={result.id} className="relative flex flex-col gap-2 border-b border-line py-4 transition-colors hover:bg-tint">
         <div>
           <div className="flex items-baseline justify-between gap-3">
             <h3 className="text-lg font-bold">

@@ -59,8 +59,8 @@ export const StudyPlan = ({ plan }: { plan: Plan }) => {
         <h2 className="text-2xl font-bold">What to study</h2>
         <div className="mt-3">
           <RouteLine>
-          {plan.days.map(({ day, focus, tasks }) => (
-            <Stop key={day}>
+          {plan.days.map(({ day, focus, tasks }, index) => (
+            <Stop key={day} order={index}>
               <h3 className="py-2 text-lg leading-7 font-bold">
                 Day {day}: <span lang={languageOf(focus)}>{focus}</span>
               </h3>

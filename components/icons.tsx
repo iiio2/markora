@@ -63,7 +63,7 @@ export const FlagIcon = () => (
 
 export const CloseIcon = () => (
   <Icon>
-    <path d="M6 6l12 12M18 6 6 18" />
+    <path pathLength={1} d="M6 6l12 12M18 6 6 18" />
   </Icon>
 );
 
@@ -81,6 +81,6 @@ export const MinusIcon = () => (
 
 export const CheckIcon = () => (
   <Icon>
-    <path d="m5 12.5 4.5 4.5L19 7.5" />
+    <path pathLength={1} d="m5 12.5 4.5 4.5L19 7.5" />
   </Icon>
 );

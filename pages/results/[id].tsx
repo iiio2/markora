@@ -1,6 +1,8 @@
 import type { InferGetServerSidePropsType } from "next";
+import { Accordion } from "@/components/accordion";
 import { ButtonLink } from "@/components/button";
 import { ClosedDuringExam } from "@/components/closed-during-exam";
+import { CheckIcon, CloseIcon } from "@/components/icons";
 import { AppLayout } from "@/components/layout";
 import { PageHead } from "@/components/page-head";
 import { type Result, ResultReview } from "@/components/result-review";
@@ -20,34 +22,74 @@ export const getServerSideProps = studyPage(async ({ params }, user) => {
   return getResult(user.id, parsed.data.id);
 });
 
-const Score = ({ result }: { result: Result }) => (
-  <section aria-label="Score" className="border-b border-line pb-5">
-    <p className="text-muted">
-      {EXAM_NAMES[result.mode]}, {formatDate(result.startedAt)}
-    </p>
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-      <p className="whitespace-nowrap tabular-nums">
-        <strong className="text-5xl leading-none font-extrabold font-stretch-75%">
-          {formatNumber(result.score)}
-        </strong>{" "}
-        <span className="text-xl text-muted">of {formatNumber(result.totalMarks)}</span>
-      </p>
-      <p
-        className={`shrink-0 rounded-md px-3 py-1.5 font-bold text-paper ${
-          result.passed ? "bg-success" : "bg-danger"
-        }`}
-      >
-        {result.passed ? "Passed" : "Not passed"}
-      </p>
-    </div>
-    <p className="mt-2 text-muted tabular-nums">
-      {formatNumber(result.percentage)}%, pass mark {formatNumber(result.passPercentage)}%
-    </p>
-    <p className="font-medium tabular-nums">
-      {result.correctCount} correct, {result.incorrectCount} wrong, {result.unansweredCount} skipped
-    </p>
-  </section>
+const FLAP_MS = 70;
+
+/** The score on a departure board, each character turning over in turn. */
+const FlapScore = ({ score }: { score: string }) => (
+  <strong className="text-6xl leading-none font-extrabold font-stretch-75%">
+    <span className="sr-only">{score}</span>
+    <span aria-hidden="true">
+      {[...score].map((character, index) => (
+        <span
+          // The characters never change places.
+          // oxlint-disable-next-line react/no-array-index-key
+          key={index}
+          className="inline-block motion-safe:animate-flap"
+          style={{ animationDelay: `${index * FLAP_MS}ms` }}
+        >
+          {character}
+        </span>
+      ))}
+    </span>
+  </strong>
 );
+
+const Score = ({ result }: { result: Result }) => {
+  const score = formatNumber(result.score);
+  const counts = [
+    { label: "Correct", count: result.correctCount },
+    { label: "Wrong", count: result.incorrectCount },
+    { label: "Skipped", count: result.unansweredCount },
+  ];
+
+  return (
+    <section aria-label="Score" className="overflow-hidden rounded-lg bg-ink text-paper">
+      <div className="p-4 sm:p-5">
+        <p className="text-paper/85">
+          {EXAM_NAMES[result.mode]}, {formatDate(result.startedAt)}
+        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <p className="whitespace-nowrap tabular-nums">
+            <FlapScore score={score} />{" "}
+            <span className="text-xl text-paper/85">of {formatNumber(result.totalMarks)}</span>
+          </p>
+          <p
+            className={`flex shrink-0 items-center gap-1.5 rounded-md bg-paper py-1.5 pr-3 pl-2 text-lg font-bold motion-safe:animate-choose ${
+              result.passed ? "text-success" : "text-danger"
+            }`}
+            style={{ animationDelay: `${score.length * FLAP_MS + 200}ms` }}
+          >
+            {result.passed ? <CheckIcon /> : <CloseIcon />}
+            {result.passed ? "Passed" : "Not passed"}
+          </p>
+        </div>
+        <p className="mt-3 text-paper/85 tabular-nums">
+          {formatNumber(result.percentage)}%, pass mark {formatNumber(result.passPercentage)}%
+        </p>
+      </div>
+      <dl className="grid grid-cols-3 divide-x divide-paper/25 border-t border-paper/25 text-center">
+        {counts.map(({ label, count }) => (
+          <div key={label} className="flex flex-col-reverse px-1 py-3">
+            <dt className="text-paper/85">{label}</dt>
+            <dd className="text-2xl leading-tight font-extrabold font-stretch-80% tabular-nums">
+              {count}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+};
 
 const describeCounts = ({ correct, total, incorrect, unanswered }: Result["subjects"][number]) =>
   [
@@ -58,11 +100,19 @@ const describeCounts = ({ correct, total, incorrect, unanswered }: Result["subje
     .filter(Boolean)
     .join(", ");
 
-const SubjectStop = ({ subject, open }: { subject: Result["subjects"][number]; open: boolean }) => {
+const SubjectStop = ({
+  subject,
+  order,
+  open,
+}: {
+  subject: Result["subjects"][number];
+  order: number;
+  open: boolean;
+}) => {
   const lost = marksLost(subject);
 
   return (
-    <Stop cleared={lost === 0}>
+    <Stop cleared={lost === 0} order={order}>
       <div className="flex items-start justify-between gap-3 py-2">
         <h2
           lang={languageOf(subject.subject)}
@@ -76,10 +126,12 @@ const SubjectStop = ({ subject, open }: { subject: Result["subjects"][number]; o
         </p>
       </div>
       <p className="-mt-1 text-muted">{describeCounts(subject)}</p>
-      <details open={open} className="text-muted">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand underline">
-          {plural(subject.topics.length, "topic")}
-        </summary>
+      <Accordion
+        open={open}
+        className="text-muted"
+        summaryClassName="min-h-11 w-fit items-center gap-1 pr-2 font-semibold text-brand"
+        summary={<span className="underline">{plural(subject.topics.length, "topic")}</span>}
+      >
         <ul className="mb-3 border-t border-line">
           {mostLostFirst(subject.topics).map((topic) => (
             <li key={topic.topic} className="flex justify-between gap-3 border-b border-line py-2">
@@ -92,7 +144,7 @@ const SubjectStop = ({ subject, open }: { subject: Result["subjects"][number]; o
             </li>
           ))}
         </ul>
-      </details>
+      </Accordion>
     </Stop>
   );
 };
@@ -110,7 +162,7 @@ export default function ResultsPage({
       <div className="mx-auto max-w-2xl">
         <Score result={result} />
 
-        <div className="mt-6">
+        <div className="mt-7">
           <h1 className="text-3xl font-extrabold">
             {missed > 0 ? "Where you lost marks" : "You lost no marks"}
           </h1>
@@ -125,6 +177,7 @@ export default function ResultsPage({
                 <SubjectStop
                   key={subject.subject}
                   subject={subject}
+                  order={index}
                   open={index === 0 && missed > 0}
                 />
               ))}

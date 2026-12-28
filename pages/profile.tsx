@@ -55,9 +55,11 @@ export default function ProfilePage({
       <div className="mx-auto flex max-w-md flex-col gap-8">
         <h1 className="text-3xl font-bold">Profile</h1>
 
-        <section className="rounded-lg border border-line bg-paper p-4">
-          <h2 className="text-xl font-bold">{user.plan === "pro" ? "Pro plan" : "Free plan"}</h2>
-          <p className="mt-1 text-muted">
+        <section className="rounded-lg bg-ink p-4 text-paper">
+          <h2 className="text-2xl font-extrabold">
+            {user.plan === "pro" ? "Pro plan" : "Free plan"}
+          </h2>
+          <p className="mt-1 text-paper/85">
             {user.proExpiresAt
               ? `Active until ${formatDate(user.proExpiresAt)}`
               : `${plural(freePlan.practicePerDay, "practice question")} and ${plural(
@@ -65,7 +67,7 @@ export default function ProfilePage({
                   EXAM_NAMES.quick_commute,
                 )} a day`}
           </p>
-          <ButtonLink href="/pricing" variant="secondary" className="mt-3">
+          <ButtonLink href="/pricing" variant="signal" className="mt-4">
             {user.plan === "pro" ? "See what Pro includes" : "Get Pro"}
           </ButtonLink>
         </section>

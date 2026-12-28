@@ -8,6 +8,7 @@ import { PageHead } from "@/components/page-head";
 import { ProPrompt } from "@/components/pro-prompt";
 import { type Plan, StudyPlan } from "@/components/study-plan";
 import { useAction } from "@/components/use-action";
+import { Waiting } from "@/components/waiting";
 import { AI_TIMEOUT_MS, request } from "@/lib/api-client";
 import type { Language } from "@/lib/language";
 import { HOME_PATH } from "@/lib/paths";
@@ -66,7 +67,7 @@ const PlanMaker = () => {
         <Button pending={pending} onClick={() => run()}>
           {pending ? "Making your plan…" : plan ? "Make a new plan" : "Make my study plan"}
         </Button>
-        <output className="text-muted">{pending && "This can take up to a minute."}</output>
+        <Waiting pending={pending} />
       </div>
       {plan && <StudyPlan plan={plan} />}
     </div>

@@ -1,9 +1,9 @@
 import type { InferGetServerSidePropsType } from "next";
 import Link from "next/link";
+import { Accordion } from "@/components/accordion";
 import { ButtonLink } from "@/components/button";
 import { ClosedDuringExam } from "@/components/closed-during-exam";
 import { EmptyState } from "@/components/empty-state";
-import { ChevronIcon } from "@/components/icons";
 import { AppLayout } from "@/components/layout";
 import { PageHead } from "@/components/page-head";
 import { PracticeLeft } from "@/components/practice-left";
@@ -28,9 +28,14 @@ const TopicLink = ({ href, name, count }: { href: string; name: string; count: n
   <li>
     <Link
       href={href}
-      className="flex min-h-12 items-center justify-between gap-3 rounded-md px-3 py-2 text-lg hover:bg-tint"
+      className="group flex min-h-12 items-center gap-3 rounded-md px-3 py-2 text-lg transition-colors hover:bg-tint"
     >
-      <span lang={languageOf(name)} className="min-w-0 break-words text-brand underline">
+      {/* A small stop on the subject's branch */}
+      <span
+        aria-hidden="true"
+        className="size-3.5 shrink-0 rounded-full border-3 border-brand bg-paper transition-colors group-hover:bg-brand"
+      />
+      <span lang={languageOf(name)} className="min-w-0 flex-1 break-words text-brand underline">
         {name}
       </span>
       <span className="shrink-0 text-muted tabular-nums">{plural(count, "question")}</span>
@@ -72,15 +77,14 @@ export default function PracticePage({
           <RouteLine>
             {subjects.map((subject) => (
               <Stop key={subject.id}>
-                <details className="group">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-start gap-3 rounded-md py-2 text-lg leading-7 font-bold hover:text-brand [&::-webkit-details-marker]:hidden">
+                <Accordion
+                  summaryClassName="min-h-11 items-start gap-3 rounded-md py-2 text-lg leading-7 font-bold transition-colors hover:text-brand"
+                  summary={
                     <span lang={languageOf(subject.name)} className="min-w-0 flex-1 break-words">
                       {subject.name}
                     </span>
-                    <span className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none">
-                      <ChevronIcon />
-                    </span>
-                  </summary>
+                  }
+                >
                   <ul className="-ml-3 pb-2">
                     <TopicLink
                       href={`/practice/questions?subjectId=${subject.id}`}
@@ -96,7 +100,7 @@ export default function PracticePage({
                       />
                     ))}
                   </ul>
-                </details>
+                </Accordion>
               </Stop>
             ))}
           </RouteLine>

@@ -82,23 +82,30 @@ export default function DashboardPage({ user, active, exams, results }: Props) {
           {exams.map((exam) => (
             <li
               key={exam.mode}
-              className="flex flex-col gap-3 rounded-lg border border-line bg-paper p-4"
+              className="flex flex-col overflow-hidden rounded-lg border border-line bg-paper"
             >
-              <h3 className="text-xl font-semibold">{EXAM_NAMES[exam.mode]}</h3>
-              <div className="flex-1">
-                <ExamFacts exam={exam} />
+              <div className="flex min-h-13 items-center justify-between gap-3 bg-ink px-4 text-paper">
+                <h3 className="text-xl font-bold font-stretch-85%">{EXAM_NAMES[exam.mode]}</h3>
+                {exam.needsPro && (
+                  <span className="rounded-md bg-edge px-2 py-0.5 font-bold text-ink">Pro</span>
+                )}
               </div>
-              {active ? (
-                <p className="text-muted">Finish your running exam first</p>
-              ) : (
-                <ExamAction exam={exam} />
-              )}
+              <div className="flex flex-1 flex-col gap-3 p-4">
+                <div className="flex-1">
+                  <ExamFacts exam={exam} />
+                </div>
+                {active ? (
+                  <p className="text-muted">Finish your running exam first</p>
+                ) : (
+                  <ExamAction exam={exam} />
+                )}
+              </div>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="mt-10 flex flex-col gap-3 rounded-lg border border-line bg-paper p-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="mt-10 flex flex-col gap-3 rounded-lg bg-tint p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-xl font-bold">Study plan</h2>
           <p className="text-lg text-muted">

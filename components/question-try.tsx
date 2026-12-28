@@ -26,7 +26,7 @@ const Verdict = ({ isCorrect }: { isCorrect: boolean }) => {
     <h2
       ref={ref}
       tabIndex={-1}
-      className={`flex items-center gap-2 text-2xl font-bold outline-none ${
+      className={`flex items-center gap-2 text-2xl font-bold outline-none motion-safe:[&_path]:animate-tick ${
         isCorrect ? "text-success" : "text-danger"
       }`}
     >

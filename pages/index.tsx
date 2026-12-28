@@ -7,6 +7,7 @@ import { PublicLayout } from "@/components/layout";
 import { MarkingSign } from "@/components/marking-sign";
 import { PageHead } from "@/components/page-head";
 import { RouteLine, Stop } from "@/components/route-line";
+import { Train } from "@/components/train";
 import { EXAM_NAMES } from "@/lib/exam/modes";
 import { plural } from "@/lib/format";
 import { languageOf } from "@/lib/language";
@@ -51,7 +52,7 @@ export default function LandingPage({
     },
     {
       name: `Pro, ${plural(pro.durationDays, "day")}`,
-      className: "border-tint bg-tint",
+      className: "border-ink bg-ink text-paper",
       features: [
         `${EXAM_NAMES.full_mock} exams`,
         `Unlimited practice and ${EXAM_NAMES.quick_commute}s`,
@@ -79,7 +80,7 @@ export default function LandingPage({
       />
 
       <section className="bg-ink text-paper">
-        <div className="mx-auto grid max-w-4xl items-center gap-10 px-4 pt-8 pb-12 md:grid-cols-[1.1fr_1fr] md:pt-14 md:pb-16">
+        <div className="mx-auto grid max-w-4xl items-center gap-10 px-4 pt-8 pb-10 md:grid-cols-[1.1fr_1fr] md:pt-14">
           <div className="flex flex-col items-start gap-5">
             <h1 className="text-5xl leading-[1.05] font-extrabold font-stretch-75% sm:text-6xl">
               Sit the BCS Preliminary before exam day
@@ -94,6 +95,7 @@ export default function LandingPage({
           </div>
           {exams[0] && <MarkingSign {...exams[0]} />}
         </div>
+        <Train />
         <div aria-hidden="true" className="h-3 bg-edge" />
       </section>
 
@@ -120,7 +122,7 @@ export default function LandingPage({
             </h2>
             <div className="mt-5 grid sm:grid-cols-2 sm:gap-x-10">
               {lines.map((line, index) => (
-                <RouteLine key={line[0].id} continues={index < lines.length - 1}>
+                <RouteLine key={line[0].id} scroll continues={index < lines.length - 1}>
                   {line.map((subject) => (
                     <Stop key={subject.id}>
                       <div className="py-2">
