@@ -2,7 +2,7 @@
 
 Mobile-first online exam platform for the BCS Preliminary, in Bangla and English. Users sit timed exams, practise by subject or topic, retry their mistakes and get AI study help.
 
-**Live URL:** not deployed yet.
+**Live URL:** https://markora-chi.vercel.app
 
 ## Access for evaluators
 
